@@ -65,3 +65,5 @@ assert($settingsDrivenPlan->cacheKeyPayload['write_actions_allowed'] === false);
 assert($settingsDrivenPlan->cacheKeyPayload['database_write_allowed'] === false);
 assert($settingsDrivenPlan->page->sections[2]->sectionKey === 'settings_content');
 assert($settingsDrivenPlan->page->sections[2]->params['settings_field_count'] === 5);
+assert($settingsDrivenPlan->page->sections[3]->sectionKey === 'settings_table');
+assert($settingsDrivenPlan->page->sections[3]->params['component'] === 'sf-view-table');

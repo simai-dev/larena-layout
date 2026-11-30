@@ -378,7 +378,9 @@
     "tests/Fixtures/structured-content-conformance/manifest.json",
     "tests/Fixtures/structured-content-conformance/normalization.json",
     "tests/Fixtures/structured-content-conformance/normalize-html.mjs",
-    "scripts/check-delivery-manifest.php"
+    "scripts/check-delivery-manifest.php",
+    "src/Contracts/AdminSettingsDrivenLayoutPlan.php",
+    "tests/Unit/LayoutContractTest.php"
   ],
   "forbidden_files": [
     "config/*",

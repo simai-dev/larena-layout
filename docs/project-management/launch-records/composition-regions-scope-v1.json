@@ -70,7 +70,9 @@
     "resources/views/site/default.blade.php",
     "resources/views/site/sidebar.blade.php",
     "resources/lang/en/settings.php",
-    "resources/lang/ru/settings.php"
+    "resources/lang/ru/settings.php",
+    "src/Contracts/AdminSettingsDrivenLayoutPlan.php",
+    "tests/Unit/LayoutContractTest.php"
   ],
   "scope": "Project layout.regions artifacts into Framework layout.regions/layout.region nodes, derive layout.scope endpoints from routes and pass product port bindings to the Recipe runtime; no artifact schema, database or Framework change"
 }

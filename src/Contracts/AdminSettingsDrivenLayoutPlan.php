@@ -91,7 +91,7 @@ final class AdminSettingsDrivenLayoutPlan
                     'write_actions_allowed' => false,
                 ]),
                 new SectionCall('settings_table', 'workspace', [
-                    'component' => 'sf-table',
+                    'component' => 'sf-view-table',
                     'settings_owner_package' => $settingsOwner,
                     'read_only' => true,
                 ]),
