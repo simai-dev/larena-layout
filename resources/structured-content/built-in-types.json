@@ -51,7 +51,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "layout.section",
-      "version": "1.0.0",
+      "version": "1.4.0",
       "category": "layout",
       "mode": "composite",
       "profiles": [
@@ -67,6 +67,65 @@
         "additionalProperties": false,
         "properties": {}
       },
+      "parameter_sets": [
+        "background",
+        "spacing",
+        "width",
+        "grid",
+        "alignment",
+        "breakout",
+        "visibility"
+      ],
+      "parameter_defaults": {
+        "width": "normal",
+        "padding_y": 8
+      },
+      "variants": [
+        {
+          "id": "plain",
+          "label_key": "sf.composition.catalogue.variant.layout_section.plain"
+        },
+        {
+          "id": "soft",
+          "label_key": "sf.composition.catalogue.variant.layout_section.soft",
+          "props": {
+            "background": "container"
+          }
+        },
+        {
+          "id": "accent",
+          "label_key": "sf.composition.catalogue.variant.layout_section.accent",
+          "props": {
+            "background": "accent"
+          }
+        },
+        {
+          "id": "text",
+          "label_key": "sf.composition.catalogue.variant.layout_section.text",
+          "props": {
+            "width": "narrow"
+          },
+          "slots": {
+            "default": [
+              {
+                "id": "area",
+                "type": "layout.area"
+              }
+            ]
+          }
+        },
+        {
+          "id": "two-columns",
+          "label_key": "sf.composition.catalogue.variant.layout_section.two_columns",
+          "props": {
+            "columns": {
+              "xs": 1,
+              "md": 2
+            },
+            "gap": 6
+          }
+        }
+      ],
       "presentation": {
         "views": [
           "default"
@@ -104,7 +163,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "layout.columns",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "layout",
       "mode": "composite",
       "profiles": [
@@ -122,7 +181,21 @@
           "columns": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 12
+            "maximum": 12,
+            "default": 1,
+            "x-simai-utility": {
+              "class": "grid-col-{value}",
+              "responsive": true
+            }
+          },
+          "gap": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "x-simai-utility": {
+              "class": "gap-{value}",
+              "responsive": true
+            }
           }
         }
       },
@@ -162,7 +235,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.heading",
-      "version": "1.1.0",
+      "version": "1.4.0",
       "category": "content",
       "mode": "leaf",
       "profiles": [
@@ -192,6 +265,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -207,7 +283,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -221,6 +325,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -234,32 +341,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -271,6 +413,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -306,6 +451,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -321,6 +469,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -351,6 +502,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -391,6 +545,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -436,6 +593,10 @@
         "additionalProperties": false,
         "properties": {}
       },
+      "parameter_sets": [
+        "alignment",
+        "visibility"
+      ],
       "presentation": {
         "views": [
           "default"
@@ -458,7 +619,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.paragraph",
-      "version": "1.1.0",
+      "version": "1.5.0",
       "category": "content",
       "mode": "leaf",
       "profiles": [
@@ -483,6 +644,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -498,7 +662,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -512,6 +704,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -525,32 +720,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -562,6 +792,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -597,6 +830,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -612,6 +848,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -642,6 +881,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -682,6 +924,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -727,6 +972,10 @@
         "additionalProperties": false,
         "properties": {}
       },
+      "parameter_sets": [
+        "alignment",
+        "visibility"
+      ],
       "presentation": {
         "views": [
           "default"
@@ -735,7 +984,16 @@
         "modifiers": [
           "lead",
           "muted"
-        ]
+        ],
+        "modifier_utilities": {
+          "lead": [
+            "text-2",
+            "color-on-surface-variant"
+          ],
+          "muted": [
+            "color-on-surface-variant"
+          ]
+        }
       },
       "slots": {},
       "renderer": {
@@ -1012,6 +1270,1416 @@
     {
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
+      "type": "layout.area",
+      "version": "1.0.0",
+      "category": "layout",
+      "mode": "composite",
+      "profiles": [
+        "ui-layout"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "padding": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "x-simai-utility": {
+              "class": "p-{value}",
+              "responsive": true
+            }
+          },
+          "hidden": {
+            "type": "boolean",
+            "default": false,
+            "x-simai-utility": {
+              "values": {
+                "true": "hidden",
+                "false": "block"
+              },
+              "responsive": true
+            }
+          }
+        }
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {
+        "default": {
+          "min": 0,
+          "max": 500,
+          "categories": [
+            "content",
+            "smart"
+          ],
+          "label_key": "sf.composition.layout_area.content",
+          "empty_key": "sf.composition.layout_area.empty"
+        }
+      },
+      "renderer": {
+        "kind": "builtin",
+        "name": "layout.area"
+      },
+      "assets": [],
+      "capabilities": [
+        "html",
+        "content-area"
+      ]
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "layout.container",
+      "version": "1.1.0",
+      "category": "layout",
+      "mode": "composite",
+      "profiles": [
+        "ui-layout"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "renderer": {
+        "kind": "builtin",
+        "name": "layout.container"
+      },
+      "assets": [],
+      "capabilities": [
+        "html"
+      ],
+      "parameter_sets": [
+        "width",
+        "spacing",
+        "background",
+        "visibility"
+      ],
+      "parameter_defaults": {
+        "width": "narrow"
+      },
+      "slots": {
+        "default": {
+          "min": 0,
+          "max": 500,
+          "categories": [
+            "layout",
+            "content",
+            "smart"
+          ]
+        }
+      },
+      "catalogue": {
+        "group": "layout",
+        "icon": "width_normal",
+        "label_key": "sf.composition.catalogue.type.layout_container",
+        "keywords": {
+          "en": [
+            "container",
+            "width",
+            "wrapper"
+          ],
+          "ru": []
+        },
+        "order": 140
+      },
+      "variants": [
+        {
+          "id": "narrow",
+          "label_key": "sf.composition.catalogue.variant.layout_container.narrow"
+        },
+        {
+          "id": "normal",
+          "label_key": "sf.composition.catalogue.variant.layout_container.normal",
+          "props": {
+            "width": "normal"
+          }
+        },
+        {
+          "id": "soft",
+          "label_key": "sf.composition.catalogue.variant.layout_container.soft",
+          "props": {
+            "background": "container",
+            "padding_y": 4,
+            "padding_x": 4
+          }
+        }
+      ]
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "layout.grid",
+      "version": "1.1.0",
+      "category": "layout",
+      "mode": "composite",
+      "profiles": [
+        "ui-layout"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "renderer": {
+        "kind": "builtin",
+        "name": "layout.grid"
+      },
+      "assets": [],
+      "capabilities": [
+        "html"
+      ],
+      "parameter_sets": [
+        "grid",
+        "visibility"
+      ],
+      "parameter_defaults": {
+        "columns": 3,
+        "gap": 5
+      },
+      "slots": {
+        "default": {
+          "min": 0,
+          "max": 48,
+          "categories": [
+            "layout",
+            "content",
+            "smart"
+          ]
+        }
+      },
+      "catalogue": {
+        "group": "layout",
+        "icon": "grid_on",
+        "label_key": "sf.composition.catalogue.type.layout_grid",
+        "keywords": {
+          "en": [
+            "grid",
+            "tiles",
+            "gallery",
+            "cells"
+          ],
+          "ru": []
+        },
+        "order": 150
+      },
+      "variants": [
+        {
+          "id": "cards-2",
+          "label_key": "sf.composition.catalogue.variant.layout_grid.cards_2",
+          "props": {
+            "columns": 2
+          },
+          "slots": {
+            "default": [
+              {
+                "id": "card-1",
+                "type": "content.card"
+              },
+              {
+                "id": "card-2",
+                "type": "content.card"
+              }
+            ]
+          }
+        },
+        {
+          "id": "cards-3",
+          "label_key": "sf.composition.catalogue.variant.layout_grid.cards_3",
+          "props": {
+            "columns": 3
+          },
+          "slots": {
+            "default": [
+              {
+                "id": "card-1",
+                "type": "content.card"
+              },
+              {
+                "id": "card-2",
+                "type": "content.card"
+              },
+              {
+                "id": "card-3",
+                "type": "content.card"
+              }
+            ]
+          }
+        },
+        {
+          "id": "cards-4",
+          "label_key": "sf.composition.catalogue.variant.layout_grid.cards_4",
+          "props": {
+            "columns": 4
+          },
+          "slots": {
+            "default": [
+              {
+                "id": "card-1",
+                "type": "content.card"
+              },
+              {
+                "id": "card-2",
+                "type": "content.card"
+              },
+              {
+                "id": "card-3",
+                "type": "content.card"
+              },
+              {
+                "id": "card-4",
+                "type": "content.card"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "layout.spacer",
+      "version": "1.0.0",
+      "category": "layout",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "x-simai-utility": {
+              "class": "p-top-{value}",
+              "responsive": true
+            }
+          }
+        }
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "renderer": {
+        "kind": "builtin",
+        "name": "layout.spacer"
+      },
+      "assets": [],
+      "capabilities": [
+        "html"
+      ],
+      "parameter_sets": [
+        "visibility"
+      ],
+      "parameter_defaults": {
+        "size": 6
+      },
+      "slots": {},
+      "catalogue": {
+        "group": "layout",
+        "icon": "height",
+        "label_key": "sf.composition.catalogue.type.layout_spacer",
+        "keywords": {
+          "en": [
+            "spacer",
+            "space",
+            "gap"
+          ],
+          "ru": []
+        },
+        "order": 160
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "element.button",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "element.button"
+      },
+      "assets": [
+        "smart/button"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "href": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "enum": [
+              "default",
+              "tonal",
+              "outline",
+              "link",
+              "surface"
+            ],
+            "default": "default"
+          },
+          "scheme": {
+            "enum": [
+              "primary",
+              "secondary",
+              "on-surface",
+              "on-surface-variant"
+            ],
+            "default": "primary"
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+          },
+          "icon_position": {
+            "enum": [
+              "start",
+              "end"
+            ],
+            "default": "start"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "elements",
+        "icon": "smart_button",
+        "label_key": "sf.composition.catalogue.type.element_button",
+        "keywords": {
+          "en": [
+            "button",
+            "link",
+            "call to action",
+            "cta"
+          ],
+          "ru": []
+        },
+        "order": 100
+      },
+      "variants": [
+        {
+          "id": "plain",
+          "label_key": "sf.composition.catalogue.variant.element_button.plain"
+        },
+        {
+          "id": "icon",
+          "label_key": "sf.composition.catalogue.variant.element_button.icon",
+          "props": {
+            "icon": "arrow_forward",
+            "icon_position": "end"
+          }
+        },
+        {
+          "id": "outline",
+          "label_key": "sf.composition.catalogue.variant.element_button.outline",
+          "props": {
+            "appearance": "outline"
+          }
+        }
+      ]
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "element.button-icon",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "element.button-icon"
+      },
+      "assets": [
+        "smart/button-icon"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$",
+            "default": "favorite"
+          },
+          "appearance": {
+            "enum": [
+              "default",
+              "tonal",
+              "outline",
+              "surface",
+              "ghost"
+            ],
+            "default": "tonal"
+          },
+          "scheme": {
+            "enum": [
+              "primary",
+              "secondary",
+              "on-surface",
+              "on-surface-variant"
+            ],
+            "default": "primary"
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "elements",
+        "icon": "add_circle",
+        "label_key": "sf.composition.catalogue.type.element_button_icon",
+        "keywords": {
+          "en": [
+            "icon button",
+            "icon",
+            "button"
+          ],
+          "ru": []
+        },
+        "order": 110
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "element.badge",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "element.badge"
+      },
+      "assets": [
+        "smart/badge"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "enum": [
+              "main",
+              "tonal",
+              "outline"
+            ],
+            "default": "tonal"
+          },
+          "scheme": {
+            "enum": [
+              "neutral",
+              "primary",
+              "secondary",
+              "tertiary"
+            ],
+            "default": "primary"
+          },
+          "size": {
+            "enum": [
+              "1/3",
+              "1/2",
+              "1"
+            ],
+            "default": "1/2"
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "elements",
+        "icon": "label",
+        "label_key": "sf.composition.catalogue.type.element_badge",
+        "keywords": {
+          "en": [
+            "badge",
+            "tag",
+            "status",
+            "label"
+          ],
+          "ru": []
+        },
+        "order": 120
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "element.icon",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "element.icon"
+      },
+      "assets": [
+        "smart/icon"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$",
+            "default": "star"
+          },
+          "size": {
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "default": "2"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "elements",
+        "icon": "star",
+        "label_key": "sf.composition.catalogue.type.element_icon",
+        "keywords": {
+          "en": [
+            "icon",
+            "symbol",
+            "pictogram"
+          ],
+          "ru": []
+        },
+        "order": 130
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.form",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "composite",
+      "profiles": [
+        "ui-layout"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "enum": [
+              "post",
+              "get"
+            ],
+            "default": "post"
+          }
+        }
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {
+        "default": {
+          "min": 0,
+          "max": 50,
+          "categories": [
+            "content",
+            "smart"
+          ]
+        }
+      },
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.form"
+      },
+      "assets": [],
+      "capabilities": [
+        "html"
+      ],
+      "catalogue": {
+        "group": "forms",
+        "icon": "contact_mail",
+        "label_key": "sf.composition.catalogue.type.form_form",
+        "keywords": {
+          "en": [
+            "form",
+            "request",
+            "contact",
+            "feedback"
+          ],
+          "ru": []
+        },
+        "order": 100
+      },
+      "variants": [
+        {
+          "id": "request",
+          "label_key": "sf.composition.catalogue.variant.form_form.request",
+          "slots": {
+            "default": [
+              {
+                "id": "name",
+                "type": "form.input",
+                "data": {
+                  "name": "name"
+                }
+              },
+              {
+                "id": "phone",
+                "type": "form.input",
+                "data": {
+                  "name": "phone"
+                },
+                "props": {
+                  "input_type": "tel"
+                }
+              },
+              {
+                "id": "send",
+                "type": "form.button-submit"
+              }
+            ]
+          }
+        },
+        {
+          "id": "message",
+          "label_key": "sf.composition.catalogue.variant.form_form.message",
+          "slots": {
+            "default": [
+              {
+                "id": "name",
+                "type": "form.input",
+                "data": {
+                  "name": "name"
+                }
+              },
+              {
+                "id": "email",
+                "type": "form.input",
+                "data": {
+                  "name": "email"
+                },
+                "props": {
+                  "input_type": "email"
+                }
+              },
+              {
+                "id": "text",
+                "type": "form.textarea",
+                "data": {
+                  "name": "message"
+                }
+              },
+              {
+                "id": "send",
+                "type": "form.button-submit"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.input",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.input"
+      },
+      "assets": [
+        "smart/input"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "placeholder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]{0,63}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "input_type": {
+            "enum": [
+              "text",
+              "email",
+              "tel",
+              "url"
+            ],
+            "default": "text"
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "input",
+        "label_key": "sf.composition.catalogue.type.form_input",
+        "keywords": {
+          "en": [
+            "field",
+            "input",
+            "text field",
+            "email",
+            "phone"
+          ],
+          "ru": []
+        },
+        "order": 110
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.textarea",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.textarea"
+      },
+      "assets": [
+        "smart/input-textarea"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "placeholder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]{0,63}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 12,
+            "default": 3
+          },
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "notes",
+        "label_key": "sf.composition.catalogue.type.form_textarea",
+        "keywords": {
+          "en": [
+            "text area",
+            "message",
+            "comment",
+            "multiline"
+          ],
+          "ru": []
+        },
+        "order": 120
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.checkbox",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.checkbox"
+      },
+      "assets": [
+        "smart/checkbox"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]{0,63}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "check_box",
+        "label_key": "sf.composition.catalogue.type.form_checkbox",
+        "keywords": {
+          "en": [
+            "checkbox",
+            "agree",
+            "consent",
+            "tick"
+          ],
+          "ru": []
+        },
+        "order": 130
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.switch",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.switch"
+      },
+      "assets": [
+        "smart/switch"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]{0,63}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "toggle_on",
+        "label_key": "sf.composition.catalogue.type.form_switch",
+        "keywords": {
+          "en": [
+            "switch",
+            "toggle",
+            "on off"
+          ],
+          "ru": []
+        },
+        "order": 140
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.select",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.select"
+      },
+      "assets": [
+        "smart/dropdown"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "placeholder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "options": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.\\[\\]-]{0,63}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "arrow_drop_down_circle",
+        "label_key": "sf.composition.catalogue.type.form_select",
+        "keywords": {
+          "en": [
+            "select",
+            "dropdown",
+            "choice",
+            "list"
+          ],
+          "ru": []
+        },
+        "order": 150
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "form.button-submit",
+      "version": "1.0.0",
+      "category": "smart",
+      "mode": "leaf",
+      "profiles": [
+        "ui-layout"
+      ],
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "form.button-submit"
+      },
+      "assets": [
+        "smart/button"
+      ],
+      "capabilities": [
+        "html"
+      ],
+      "data_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "enum": [
+              "default",
+              "tonal",
+              "outline"
+            ],
+            "default": "default"
+          },
+          "size": {
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        }
+      },
+      "catalogue": {
+        "group": "forms",
+        "icon": "send",
+        "label_key": "sf.composition.catalogue.type.form_button_submit",
+        "keywords": {
+          "en": [
+            "submit",
+            "send",
+            "button"
+          ],
+          "ru": []
+        },
+        "order": 160
+      }
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
       "type": "content.document",
       "version": "1.0.0",
       "category": "content",
@@ -1119,7 +2787,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.list-item",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -1143,6 +2811,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -1158,7 +2829,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -1172,6 +2871,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -1185,32 +2887,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -1222,6 +2959,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1257,6 +2997,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -1272,6 +3015,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1302,6 +3048,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1342,6 +3091,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1567,7 +3319,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.table",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -1591,6 +3343,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -1606,7 +3361,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -1620,6 +3403,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -1633,32 +3419,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -1670,6 +3491,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1705,6 +3529,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -1720,6 +3547,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1750,6 +3580,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1790,6 +3623,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -1847,6 +3683,9 @@
                         "value"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "text"
@@ -1862,7 +3701,35 @@
                             "enum": [
                               "strong",
                               "em",
-                              "code"
+                              "code",
+                              "strike"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
+                      "properties": {
+                        "type": {
+                          "const": "break"
+                        },
+                        "marks": {
+                          "type": "array",
+                          "uniqueItems": true,
+                          "items": {
+                            "enum": [
+                              "strong",
+                              "em",
+                              "code",
+                              "strike"
                             ]
                           }
                         }
@@ -1876,6 +3743,9 @@
                         "children"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "link"
@@ -1889,32 +3759,67 @@
                           "type": "array",
                           "minItems": 1,
                           "items": {
-                            "type": "object",
-                            "required": [
-                              "type",
-                              "value"
-                            ],
-                            "additionalProperties": false,
-                            "properties": {
-                              "type": {
-                                "const": "text"
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "type",
+                                  "value"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                  "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                                },
+                                "properties": {
+                                  "type": {
+                                    "const": "text"
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100000
+                                  },
+                                  "marks": {
+                                    "type": "array",
+                                    "uniqueItems": true,
+                                    "items": {
+                                      "enum": [
+                                        "strong",
+                                        "em",
+                                        "code",
+                                        "strike"
+                                      ]
+                                    }
+                                  }
+                                }
                               },
-                              "value": {
-                                "type": "string",
-                                "maxLength": 100000
-                              },
-                              "marks": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                  "enum": [
-                                    "strong",
-                                    "em",
-                                    "code"
-                                  ]
+                              {
+                                "type": "object",
+                                "required": [
+                                  "type"
+                                ],
+                                "additionalProperties": false,
+                                "patternProperties": {
+                                  "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                                },
+                                "properties": {
+                                  "type": {
+                                    "const": "break"
+                                  },
+                                  "marks": {
+                                    "type": "array",
+                                    "uniqueItems": true,
+                                    "items": {
+                                      "enum": [
+                                        "strong",
+                                        "em",
+                                        "code",
+                                        "strike"
+                                      ]
+                                    }
+                                  }
                                 }
                               }
-                            }
+                            ]
                           }
                         }
                       }
@@ -1926,6 +3831,9 @@
                         "name"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "component"
@@ -1961,6 +3869,9 @@
                               "type": "string",
                               "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                             },
+                            "icon-only": {
+                              "type": "boolean"
+                            },
                             "compact": {
                               "type": "boolean"
                             }
@@ -1976,6 +3887,9 @@
                         "props"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "component"
@@ -2006,6 +3920,9 @@
                         "props"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "component"
@@ -2046,6 +3963,9 @@
                         "name"
                       ],
                       "additionalProperties": false,
+                      "patternProperties": {
+                        "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                      },
                       "properties": {
                         "type": {
                           "const": "component"
@@ -2138,7 +4058,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.figure",
-      "version": "1.0.0",
+      "version": "1.3.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -2182,6 +4102,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -2197,7 +4120,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -2211,6 +4162,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -2224,32 +4178,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -2261,6 +4250,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2296,6 +4288,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -2311,6 +4306,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2341,6 +4339,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2381,6 +4382,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2432,7 +4436,8 @@
               "4/3",
               "3/2",
               "16/9",
-              "21/9"
+              "21/9",
+              "3/4"
             ]
           },
           "fit": {
@@ -2468,7 +4473,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.alert",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -2489,6 +4494,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -2504,7 +4512,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -2518,6 +4554,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -2531,32 +4570,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -2568,6 +4642,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2603,6 +4680,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -2618,6 +4698,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2648,6 +4731,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2688,6 +4774,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2784,7 +4873,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.details",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -2808,6 +4897,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -2823,7 +4915,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -2837,6 +4957,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -2850,32 +4973,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -2887,6 +5045,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2922,6 +5083,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -2937,6 +5101,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -2967,6 +5134,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3007,6 +5177,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3264,7 +5437,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.step",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -3285,6 +5458,9 @@
                     "value"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "text"
@@ -3300,7 +5476,35 @@
                         "enum": [
                           "strong",
                           "em",
-                          "code"
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
                         ]
                       }
                     }
@@ -3314,6 +5518,9 @@
                     "children"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "link"
@@ -3327,32 +5534,67 @@
                       "type": "array",
                       "minItems": 1,
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "type",
-                          "value"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "type": {
-                            "const": "text"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
                           },
-                          "value": {
-                            "type": "string",
-                            "maxLength": 100000
-                          },
-                          "marks": {
-                            "type": "array",
-                            "uniqueItems": true,
-                            "items": {
-                              "enum": [
-                                "strong",
-                                "em",
-                                "code"
-                              ]
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
                             }
                           }
-                        }
+                        ]
                       }
                     }
                   }
@@ -3364,6 +5606,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3399,6 +5644,9 @@
                           "type": "string",
                           "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
                         },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
                         "compact": {
                           "type": "boolean"
                         }
@@ -3414,6 +5662,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3444,6 +5695,9 @@
                     "props"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3484,6 +5738,9 @@
                     "name"
                   ],
                   "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
                   "properties": {
                     "type": {
                       "const": "component"
@@ -3619,7 +5876,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.card",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -3628,7 +5885,354 @@
       "data_schema": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "title": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "value"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "text"
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 100000
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "break"
+                    },
+                    "marks": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "enum": [
+                          "strong",
+                          "em",
+                          "code",
+                          "strike"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "href",
+                    "children"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "link"
+                    },
+                    "href": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2048
+                    },
+                    "children": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "text"
+                              },
+                              "value": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "type"
+                            ],
+                            "additionalProperties": false,
+                            "patternProperties": {
+                              "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                            },
+                            "properties": {
+                              "type": {
+                                "const": "break"
+                              },
+                              "marks": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                  "enum": [
+                                    "strong",
+                                    "em",
+                                    "code",
+                                    "strike"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "component"
+                    },
+                    "name": {
+                      "const": "badge"
+                    },
+                    "props": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "icon": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "appearance": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "scheme": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "size": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "icon-only": {
+                          "type": "boolean"
+                        },
+                        "compact": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name",
+                    "props"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "component"
+                    },
+                    "name": {
+                      "const": "kbd"
+                    },
+                    "props": {
+                      "type": "object",
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "maxLength": 1000
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name",
+                    "props"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "component"
+                    },
+                    "name": {
+                      "const": "icon"
+                    },
+                    "props": {
+                      "type": "object",
+                      "required": [
+                        "icon"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "icon": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "size": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "filled": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "patternProperties": {
+                    "^(?!on)(?!(?:type|value|marks|href|children|name|props|html|innerhtml|script|javascript|php|eval|function|expression|query|sql|graphql|class|classname|rootclass|cssclass|style|secret|password|token|cookie|authorization|request)$)[a-z][a-z0-9_.:]{0,63}$": {}
+                  },
+                  "properties": {
+                    "type": {
+                      "const": "component"
+                    },
+                    "name": {
+                      "const": "button"
+                    },
+                    "props": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "icon": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "appearance": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "scheme": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        },
+                        "size": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9_/-]{0,63}$"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "action_icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+          },
+          "action_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "action_href": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        }
       },
       "props_schema": {
         "type": "object",
@@ -3664,10 +6268,12 @@
         "name": "content.card"
       },
       "assets": [
-        "component/card"
+        "component/card",
+        "component/icon-buttons"
       ],
       "capabilities": [
-        "html"
+        "html",
+        "rich-text"
       ],
       "mode": "composite"
     },
@@ -3675,7 +6281,7 @@
       "schema": "simai.composition.type-manifest",
       "schema_version": 1,
       "type": "content.media",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "content",
       "profiles": [
         "ui-layout",
@@ -3726,7 +6332,8 @@
               "4/3",
               "3/2",
               "16/9",
-              "21/9"
+              "21/9",
+              "3/4"
             ]
           }
         }
@@ -3868,6 +6475,64 @@
       "renderer": {
         "kind": "builtin",
         "name": "content.html"
+      },
+      "assets": [],
+      "capabilities": [
+        "html"
+      ],
+      "mode": "leaf"
+    },
+    {
+      "schema": "simai.composition.type-manifest",
+      "schema_version": 1,
+      "type": "content.foreign",
+      "version": "1.0.0",
+      "category": "content",
+      "profiles": [
+        "ui-layout",
+        "structured-content"
+      ],
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "source",
+          "raw"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "enum": [
+              "markdown",
+              "editorjs",
+              "html"
+            ]
+          },
+          "raw": {
+            "type": "string",
+            "maxLength": 200000
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      },
+      "props_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "presentation": {
+        "views": [
+          "default"
+        ],
+        "presets": [],
+        "modifiers": []
+      },
+      "slots": {},
+      "renderer": {
+        "kind": "builtin",
+        "name": "content.foreign"
       },
       "assets": [],
       "capabilities": [
