@@ -6,7 +6,7 @@ namespace Larena\Layout\StructuredContent;
 
 /**
  * The JSON Schema subset type manifests are written in (oneOf, const, enum, type, string and number bounds, items,
- * required, additionalProperties: false, properties), read as the SIMAI Framework's validator reads it, with its
+ * required, additionalProperties: false, properties, patternProperties), read as the SIMAI Framework's validator reads it, with its
  * diagnostic codes. A schema is the manifest's decoded array; a value is a JSON value decoded as objects.
  */
 final class JsonSchema
@@ -111,10 +111,24 @@ final class JsonSchema
                 }
             }
             $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+            // patternProperties: a key matching a pattern is declared by it (the inline model's extension keys).
+            $patterns = [];
+            foreach (is_array($schema['patternProperties'] ?? null) ? $schema['patternProperties'] : [] as $pattern => $childSchema) {
+                $patterns[] = ['~'.str_replace('~', '\\~', (string) $pattern).'~u', is_array($childSchema) ? $childSchema : null];
+            }
+            $matches = static fn (string $key, string $regex): bool => preg_match($regex, $key) === 1;
             if (($schema['additionalProperties'] ?? null) === false) {
                 foreach (array_keys($entries) as $key) {
-                    if (! array_key_exists((string) $key, $properties)) {
+                    $key = (string) $key;
+                    if (! array_key_exists($key, $properties) && array_filter($patterns, static fn (array $entry): bool => $matches($key, $entry[0])) === []) {
                         $push('schema_additional_property', $path.'.'.$key, 'Field '.$key.' is not allowed');
+                    }
+                }
+            }
+            foreach ($patterns as [$regex, $childSchema]) {
+                foreach ($entries as $key => $entry) {
+                    if (! array_key_exists((string) $key, $properties) && $matches((string) $key, $regex)) {
+                        self::validate($entry, $childSchema, $path.'.'.$key, $diagnostics);
                     }
                 }
             }

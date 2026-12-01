@@ -30,7 +30,7 @@ final class Validator
     private const FORBIDDEN_KEYS = [
         'html', 'innerhtml', 'script', 'javascript', 'php', 'eval', 'function',
         'expression', 'query', 'sql', 'graphql', 'class', 'classname', 'rootclass',
-        'cssclass', 'secret', 'password', 'token', 'cookie', 'authorization', 'request',
+        'cssclass', 'style', 'secret', 'password', 'token', 'cookie', 'authorization', 'request',
     ];
 
     private const SAFE_SCHEMES = ['http:', 'https:', 'mailto:', 'tel:'];
@@ -233,7 +233,8 @@ final class Validator
 
             return;
         }
-        if (! in_array($profile, $manifest['profiles'], true)) {
+        // A type's profiles are checked only against a known profile: an unknown one is said once, at $.profile.
+        if (in_array($profile, self::PROFILES, true) && ! in_array($profile, $manifest['profiles'], true)) {
             $this->push('type_profile_unsupported', $path.'.type', $type.' does not support '.Js::string($profile));
         }
         $data = Js::get($node, 'data');
@@ -380,6 +381,9 @@ final class Validator
             $data = Js::get($node, 'data');
             if (($type === 'content.figure' || $type === 'content.media') && is_string(Js::get($data, 'src')) && ! self::validUrl(Js::get($data, 'src'))) {
                 $this->push('unsafe_url', $path.'.data.src', 'Image source protocol is not allowed');
+            }
+            if ($type === 'content.card' && is_string(Js::get($data, 'action_href')) && ! self::validUrl(Js::get($data, 'action_href'))) {
+                $this->push('unsafe_url', $path.'.data.action_href', 'Link protocol is not allowed');
             }
             if ($type === 'content.file' && is_string(Js::get($data, 'href')) && ! self::validUrl(Js::get($data, 'href'))) {
                 $this->push('unsafe_url', $path.'.data.href', 'File address protocol is not allowed');

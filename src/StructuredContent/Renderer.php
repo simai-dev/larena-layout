@@ -81,11 +81,30 @@ final class Renderer
                 }
             }
         }
+        $renderer->foreignHashes(Js::get($document, 'root'), '$.root');
         $html = $renderer->node(Js::get($document, 'root'));
         $assets = array_values(array_unique([...$this->assets(Js::get($document, 'root')), ...$outletAssets]));
         sort($assets, SORT_STRING);
 
         return new RenderedContent($html, $assets, $renderer->diagnostics);
+    }
+
+    /**
+     * content.foreign: a hash that does not match its raw keeps the block as it is and is reported (the Framework's
+     * foreign_hash_mismatch); the block is not drawn either way.
+     */
+    private function foreignHashes(mixed $node, string $path): void
+    {
+        $data = Js::get($node, 'data');
+        if (Js::get($node, 'type') === 'content.foreign' && is_string(Js::get($data, 'raw')) && Js::has($data, 'hash')
+            && Js::get($data, 'hash') !== 'sha256:'.hash('sha256', Js::get($data, 'raw'))) {
+            $this->diagnostics[] = ['code' => 'foreign_hash_mismatch', 'path' => $path.'.data.hash', 'message' => 'The hash does not match raw; the block is kept and not drawn'];
+        }
+        foreach (Js::entries(Js::get($node, 'slots')) as $name => $children) {
+            foreach (is_array($children) ? $children : [] as $index => $child) {
+                $this->foreignHashes($child, $path.'.slots.'.$name.'['.$index.']');
+            }
+        }
     }
 
     /** @return list<string> every asset the Document's types name */
@@ -163,7 +182,9 @@ final class Renderer
             // A step is drawn by its steps: the item is theirs, title and content its own.
             'content.step' => (is_array(Js::get($data, 'title')) ? '<div class="sf-procedure-title">'.InlineContent::render(Js::get($data, 'title')).'</div>' : '').'<div class="sf-procedure-content">'.$default.'</div>',
             'content.grid' => $this->grid($node, $lists['default'] ?? []),
-            'content.card' => '<div class="sf-card'.(Js::get($props, 'variant') === 'plain' ? ' sf-card--plain' : '').'"'.$id.'>'.$default.'</div>',
+            'content.card' => '<div class="sf-card'.(Js::get($props, 'variant') === 'plain' ? ' sf-card--plain' : '').'"'.$id.'>'.self::cardHeader($node).$default.'</div>',
+            // A preserved foreign block (Markdown, Editor.js, HTML) is kept in the Document and not drawn on a page.
+            'content.foreign' => '',
             'content.media' => $this->media($node, $default),
             'content.file' => $this->file($node),
             // Cleaned at render by the html@1 subset: no script, no style, no attribute but a safe href survives.
@@ -171,6 +192,23 @@ final class Renderer
             'content.outlet' => '<div data-sf-outlet=""'.$id.'>'.$this->outlet.'</div>',
             default => null,
         };
+    }
+
+    /**
+     * The card's header (content.card 1.1.0): the title as an h3 and one action at its end, an icon link of size 1/2
+     * in the quiet on-surface look; nothing when the card has neither.
+     */
+    private static function cardHeader(stdClass $node): string
+    {
+        $data = Js::get($node, 'data');
+        $title = Js::get($data, 'title');
+        $title = is_array($title) && $title !== [] ? '<h3>'.InlineContent::render($title).'</h3>' : '';
+        [$icon, $label, $href] = [Js::get($data, 'action_icon'), Js::get($data, 'action_label'), Js::get($data, 'action_href')];
+        $action = is_string($icon) && is_string($label) && is_string($href) && Validator::validUrl($href)
+            ? '<a class="sf-icon-button sf-icon-button--icon sf-icon-button--ghost sf-icon-button--on-surface sf-icon-button--size-1/2" href="'.Js::escapeHtml($href).'" aria-label="'.Js::escapeHtml($label).'"><i class="sf-icon" aria-hidden="true">'.Js::escapeHtml($icon).'</i></a>'
+            : '';
+
+        return $title !== '' || $action !== '' ? '<div class="sf-card-header">'.$title.$action.'</div>' : '';
     }
 
     private static function id(stdClass $node): string
@@ -241,9 +279,10 @@ final class Renderer
         $headColumn = $header === 'column' || $header === 'both';
         $align = Js::get($props, 'align');
         $align = is_array($align) ? $align : [];
-        // The frame sets every cell to the start; a column set otherwise says so on its cells.
-        $cellStyle = static fn (int $index): string => ($align[$index] ?? null) === 'center' || ($align[$index] ?? null) === 'end' ? ' style="text-align: '.$align[$index].'"' : '';
-        $cell = static fn (mixed $content, int $index, string $tag, ?string $scope): string => '<'.$tag.($scope !== null ? ' scope="'.$scope.'"' : '').$cellStyle($index).'>'.InlineContent::render($content).'</'.$tag.'>';
+        // The frame sets every cell to the start; a column set otherwise says so on its cells with the text-align
+        // utility class, never a style attribute, so the HTML stays within a strict CSP (Framework, 2026-11-10).
+        $cellClass = static fn (int $index): string => ($align[$index] ?? null) === 'center' || ($align[$index] ?? null) === 'end' ? ' class="text-'.$align[$index].'"' : '';
+        $cell = static fn (mixed $content, int $index, string $tag, ?string $scope): string => '<'.$tag.($scope !== null ? ' scope="'.$scope.'"' : '').$cellClass($index).'>'.InlineContent::render($content).'</'.$tag.'>';
         $row = static function (mixed $cells, bool $inHead) use ($cell, $headColumn): string {
             $out = '';
             foreach (is_array($cells) ? $cells : [] as $index => $content) {
