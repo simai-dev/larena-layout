@@ -3,7 +3,7 @@
 <ul>
 @foreach ($items as $item)
     <li>
-        <a href="{{ $item['url'] }}" @if ($item['current']) aria-current="page" @endif>@if ($item['current'] || $item['section'])<strong>{{ $item['title'] }}</strong>@else{{ $item['title'] }}@endif</a>
+        <a href="{{ $item['url'] }}"@if ($item['current']) aria-current="page"@endif>@if ($item['current'] || $item['section'])<strong>{{ $item['title'] }}</strong>@else{{ $item['title'] }}@endif</a>
         @if ($item['items'] !== [] && ($item['current'] || $item['section']))@include('larena-layout::site.docs.tree', ['items' => $item['items']])@endif
     </li>
 @endforeach
