@@ -1,53 +1,73 @@
-{{-- The search of a documentation (Docara on Larena, stage «Э3»; temporary view until the Framework's search window):
-     results as one types, from the site's search as JSON, in this documentation only when `$area` is given, or in every
-     documentation the reader may read with the one each hit is from; Enter opens the full results page. Without script
-     it is a plain form to that page. The hits' snippets come escaped and highlighted from the search. --}}
-<form method="get" action="{{ $docs['search'] }}" role="search" data-larena-docs-search>
-    <input type="hidden" name="locale" value="{{ $docs['locale'] }}">
-    @if ($area !== null)<input type="hidden" name="area" value="{{ $area }}">@endif
-    <label><span class="sr-only">{{ __('larena-layout::site.docs.search') }}</span>
-        <input type="search" name="q" maxlength="200" autocomplete="off" placeholder="{{ __('larena-layout::site.docs.search') }}" aria-controls="larena-docs-hits">
-    </label>
-    <button type="submit" class="sf-button">{{ __('larena-layout::site.docs.find') }}</button>
-    <ol id="larena-docs-hits" aria-live="polite" hidden></ol>
-</form>
+{{-- The search of a documentation (Docara on Larena, stage «Э3»): the Framework's search window `sf-search` with a host
+     that asks the site's search as JSON (port simai.search-port 1.2.0). Inside a documentation (`$area` given) it searches
+     that documentation alone, one list; on the metadocumentation it searches every documentation the reader may read and
+     offers them as scopes, each hit in the group of the one it is from. The window shows a few rows a group and leads to
+     the full results page for more. Without script it is a plain form to that page. --}}
+<div data-larena-docs-search>
+    <sf-search for="larena-docs-search-wide larena-docs-search-narrow" shortcut="mod+k /" data-action="{{ $docs['search'] }}" data-locale="{{ $docs['locale'] }}" data-area="{{ $area ?? '' }}"></sf-search>
+    <sf-button id="larena-docs-search-wide" class="hidden md:content" icon-start="search" text="{{ __('larena-layout::site.docs.search') }}" appearance="tonal" scheme="on-surface" text-position="start" shortcut="mod+k"></sf-button>
+    <sf-button-icon id="larena-docs-search-narrow" class="md:hidden" icon="search" aria-label="{{ __('larena-layout::site.docs.search') }}"></sf-button-icon>
+    <noscript>
+        <form method="get" action="{{ $docs['search'] }}" role="search">
+            <input type="hidden" name="locale" value="{{ $docs['locale'] }}">
+            @if ($area !== null)<input type="hidden" name="area" value="{{ $area }}">@endif
+            <label><span class="sr-only">{{ __('larena-layout::site.docs.search') }}</span><input type="search" name="q" maxlength="200"></label>
+            <button type="submit">{{ __('larena-layout::site.docs.find') }}</button>
+        </form>
+    </noscript>
+</div>
 <script>
 (() => {
-    const form = document.currentScript.previousElementSibling;
-    const input = form.querySelector('input[name="q"]');
-    const list = form.querySelector('#larena-docs-hits');
-    let timer = null;
-    let asked = 0;
-    input.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(async () => {
-            const term = input.value.trim();
-            if (term.length < 2) { list.hidden = true; list.replaceChildren(); return; }
-            const query = new URLSearchParams(new FormData(form));
-            query.set('format', 'json');
-            const ask = ++asked;
+    const search = document.currentScript.previousElementSibling.querySelector('sf-search');
+    const {action, locale, area} = search.dataset;
+    const short = @json(__('larena-layout::site.docs.short'));
+    // The search answers a snippet as escaped text with the query in <mark>: the window wants plain text and marks the query itself.
+    const plain = (html) => new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent || '';
+    const page = (query) => {
+        const address = new URLSearchParams({q: query, locale});
+        if (area) { address.set('area', area); }
+        return action + '?' + address.toString();
+    };
+    const host = {
+        port: 'simai.search-port',
+        version: '1.2.0',
+        // Scopes (the documentations) only on the metadocumentation: inside one documentation the list is one.
+        capabilities: area ? [] : ['scopes'],
+        async raise(intent, payload, {signal} = {}) {
+            if (intent === 'result.open') { return {answer: 'applied'}; }
+            if (intent !== 'query.change') { return {answer: 'refused', reason: 'capability-not-provided'}; }
+            const query = String(payload.query ?? '').trim();
+            const echo = {query, scope: payload.scope ?? null};
+            if (query === '') { return {answer: 'applied', sequence: payload.sequence, data: {results: [], echo}}; }
+            if (query.length < 2) { return {answer: 'refused', reason: 'query-too-short', text: short, sequence: payload.sequence}; }
+            let found;
             try {
-                const answer = await fetch(form.action + '?' + query.toString(), {headers: {Accept: 'application/json'}, credentials: 'same-origin'});
-                const page = await answer.json();
-                if (ask !== asked) { return; }
-                list.replaceChildren(...(page.hits || []).slice(0, 8).map((hit) => {
-                    const item = document.createElement('li');
-                    const link = document.createElement('a');
-                    link.href = hit.locator;
-                    link.textContent = hit.title;
-                    item.append(link);
-                    if (hit.area) { const from = document.createElement('small'); from.textContent = ' — ' + hit.area; item.append(from); }
-                    const text = document.createElement('p');
-                    text.innerHTML = hit.snippet;
-                    item.append(text);
-                    return item;
-                }));
-                if (list.children.length === 0) { const none = document.createElement('li'); none.textContent = @json(__('larena-layout::site.docs.nothing')); list.append(none); }
-                list.hidden = false;
+                const answer = await fetch(page(query) + '&format=json', {headers: {Accept: 'application/json'}, credentials: 'same-origin', signal});
+                if (answer.status === 403) { return {answer: 'refused', reason: 'forbidden', sequence: payload.sequence}; }
+                found = await answer.json();
+                if (!answer.ok || found.state === 'error') { return {answer: 'unavailable', sequence: payload.sequence}; }
             } catch (error) {
-                list.hidden = true;
+                return {answer: 'unavailable', sequence: payload.sequence};
             }
-        }, 200);
-    });
+            const scopes = [];
+            const results = (found.hits || []).map((hit) => {
+                const group = area ? '' : String(hit.area ?? '');
+                if (group !== '' && !scopes.some((scope) => scope.id === group)) { scopes.push({id: group, label: group}); }
+                return {id: hit.locator, title: String(hit.title ?? hit.locator), path: area ? null : (hit.area ?? null),
+                    snippet: plain(hit.snippet), url: hit.locator, kind: 'page', group};
+            });
+            const data = {results, echo, more: page(query)};
+            if (!area) { data.scopes = scopes; }
+            return {answer: 'applied', sequence: payload.sequence, data};
+        },
+    };
+    let connected = false;
+    const connect = () => {
+        if (connected || typeof search.connectPort !== 'function') { return; }
+        connected = true;
+        search.connectPort(host);
+    };
+    search.addEventListener('sf-host-port-request', connect);
+    customElements.whenDefined('sf-search').then(connect);
 })();
 </script>
