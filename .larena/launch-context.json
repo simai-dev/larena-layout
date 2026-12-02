@@ -383,10 +383,10 @@
     "tests/Unit/LayoutContractTest.php",
     "resources/lang/en/site.php",
     "resources/lang/ru/site.php",
-    "resources/views/site/docs/article.blade.php",
-    "resources/views/site/docs/catalog.blade.php",
-    "resources/views/site/docs/search.blade.php",
-    "resources/views/site/docs/tree.blade.php"
+    "resources/views/site/documentation/article.blade.php",
+    "resources/views/site/documentation/catalog.blade.php",
+    "resources/views/site/documentation/search.blade.php",
+    "resources/views/site/documentation/tree.blade.php"
   ],
   "forbidden_files": [
     "config/*",

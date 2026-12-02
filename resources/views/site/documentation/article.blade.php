@@ -10,7 +10,7 @@
 @if ($docs !== null)
 <nav class="sf-composition-region" data-sf-composition-id="docs-menu" data-sf-region="sidebar" data-sf-region-placement="start" aria-label="{{ $docs['title'] }}">
     <p><a href="{{ $docs['url'] }}"><strong>{{ $docs['title'] }}</strong></a></p>
-    @include('larena-layout::site.docs.tree', ['items' => $docs['tree']])
+    @include('larena-layout::site.documentation.tree', ['items' => $docs['tree']])
     @isset($areas['sidebar']){{ $areas['sidebar'] }}@endisset
 </nav>
 @endif
@@ -18,14 +18,14 @@
     @if ($docs !== null)
     <div class="flex flex-wrap items-cross-center justify-between gap-1">
         @if ($docs['crumbs'] !== [])
-        <nav aria-label="{{ __('larena-layout::site.docs.crumbs') }}"><ol class="flex flex-wrap gap-1">@foreach ($docs['crumbs'] as $crumb)<li><a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a></li>@endforeach</ol></nav>
+        <nav aria-label="{{ __('larena-layout::site.documentation.crumbs') }}"><ol class="flex flex-wrap gap-1">@foreach ($docs['crumbs'] as $crumb)<li><a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a></li>@endforeach</ol></nav>
         @endif
-        @include('larena-layout::site.docs.search', ['docs' => $docs, 'area' => $docs['area']])
+        @include('larena-layout::site.documentation.search', ['docs' => $docs, 'area' => $docs['area']])
     </div>
     @endif
     {{ $main }}
     @if ($docs !== null && ($docs['prev'] !== null || $docs['next'] !== null))
-    <nav class="flex flex-wrap justify-between gap-1" aria-label="{{ __('larena-layout::site.docs.pager') }}">
+    <nav class="flex flex-wrap justify-between gap-1" aria-label="{{ __('larena-layout::site.documentation.pager') }}">
         @if ($docs['prev'] !== null)<a rel="prev" href="{{ $docs['prev']['url'] }}">← {{ $docs['prev']['title'] }}</a>@else<span></span>@endif
         @if ($docs['next'] !== null)<a rel="next" href="{{ $docs['next']['url'] }}">{{ $docs['next']['title'] }} →</a>@endif
     </nav>

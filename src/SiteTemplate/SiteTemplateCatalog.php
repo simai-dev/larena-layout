@@ -40,8 +40,8 @@ final class SiteTemplateCatalog
     {
         $this->register(self::DEFAULT, 'larena-layout::settings.templates.default', 'larena-layout::site.default', ['header', 'footer']);
         $this->register(self::WITH_SIDEBAR, 'larena-layout::settings.templates.sidebar', 'larena-layout::site.sidebar', ['header', 'sidebar', 'footer']);
-        $this->register(self::DOCS_ARTICLE, 'larena-layout::settings.templates.docs_article', 'larena-layout::site.docs.article', ['header', 'sidebar', 'footer']);
-        $this->register(self::DOCS_CATALOG, 'larena-layout::settings.templates.docs_catalog', 'larena-layout::site.docs.catalog', ['header', 'sidebar', 'footer']);
+        $this->register(self::DOCS_ARTICLE, 'larena-layout::settings.templates.docs_article', 'larena-layout::site.documentation.article', ['header', 'sidebar', 'footer']);
+        $this->register(self::DOCS_CATALOG, 'larena-layout::settings.templates.docs_catalog', 'larena-layout::site.documentation.catalog', ['header', 'sidebar', 'footer']);
     }
 
     /** @param list<string> $areas */
