@@ -135,8 +135,13 @@ assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['de
 $templates = new SiteTemplateCatalog();
 assert($templates->find('no-such')['key'] === SiteTemplateCatalog::DEFAULT);
 assert($templates->find(SiteTemplateCatalog::WITH_SIDEBAR)['areas'] === ['header', 'sidebar', 'footer']);
+// The documentation templates (Docara on Larena, stage «Э3»): an article and a catalog, each with the three areas.
+foreach (SiteTemplateCatalog::DOCS as $docs) {
+    assert($templates->find($docs)['key'] === $docs && $templates->find($docs)['areas'] === ['header', 'sidebar', 'footer']);
+    assert(is_file(dirname(__DIR__, 2).'/resources/views/'.str_replace(['larena-layout::', '.'], ['', '/'], $templates->find($docs)['view']).'.blade.php'));
+}
 $templates->register('acme-wide', 'acme::wide', 'acme::wide', ['footer']);
-assert(count($templates->all()) === 3);
+assert(count($templates->all()) === 5);
 $refused = false;
 try {
     $templates->register('acme-wrong', 'acme::wrong', 'acme::wrong', ['middle']);
