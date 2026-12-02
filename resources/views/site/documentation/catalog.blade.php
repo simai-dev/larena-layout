@@ -9,7 +9,7 @@
 <main class="sf-composition-region" data-sf-composition-id="main" data-sf-region="main" data-sf-region-placement="block">
     {{ $main }}
     @if ($docs !== null)
-    @include('larena-layout::site.docs.search', ['docs' => $docs, 'area' => null])
+    @include('larena-layout::site.documentation.search', ['docs' => $docs, 'area' => null])
     @if ($docs['children'] !== [])
     <ul class="flex flex-wrap gap-2" data-larena-docs-cards>
         @foreach ($docs['children'] as $child)
