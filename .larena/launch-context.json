@@ -380,7 +380,13 @@
     "tests/Fixtures/structured-content-conformance/normalize-html.mjs",
     "scripts/check-delivery-manifest.php",
     "src/Contracts/AdminSettingsDrivenLayoutPlan.php",
-    "tests/Unit/LayoutContractTest.php"
+    "tests/Unit/LayoutContractTest.php",
+    "resources/lang/en/site.php",
+    "resources/lang/ru/site.php",
+    "resources/views/site/docs/article.blade.php",
+    "resources/views/site/docs/catalog.blade.php",
+    "resources/views/site/docs/search.blade.php",
+    "resources/views/site/docs/tree.blade.php"
   ],
   "forbidden_files": [
     "config/*",

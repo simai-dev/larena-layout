@@ -1,0 +1,38 @@
+{{-- A page of a documentation (Docara on Larena, stage «Э3», vision §3, §10; temporary view until the Framework's
+     documentation components): the documentation's own menu at the start, the crumbs, a search in this documentation
+     only, the page's own part and «назад / вперёд». What stands in the areas stays as the settings say: the header
+     above, the side column under the menu, the footer below. `$documentation` comes from the application (Root's
+     SitePageDocumentation): its title and address, the crumbs, the tree of its pages, the previous and the next page, and
+     where its search answers; without it the template is the side-column one. --}}
+@php($docs = is_array($documentation ?? null) ? $documentation : null)
+<div class="sf-composition-regions" data-sf-composition-id="regions" data-larena-docs="article"><div class="sf-composition-regions-grid">
+@isset($areas['header'])<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block">{{ $areas['header'] }}</header>@endisset
+@if ($docs !== null)
+<nav class="sf-composition-region" data-sf-composition-id="docs-menu" data-sf-region="sidebar" data-sf-region-placement="start" aria-label="{{ $docs['title'] }}">
+    <p><a href="{{ $docs['url'] }}"><strong>{{ $docs['title'] }}</strong></a></p>
+    @include('larena-layout::site.docs.tree', ['items' => $docs['tree']])
+    @isset($areas['sidebar']){{ $areas['sidebar'] }}@endisset
+</nav>
+@endif
+<main class="sf-composition-region" data-sf-composition-id="main" data-sf-region="main" data-sf-region-placement="center">
+    @if ($docs !== null)
+    <div class="flex flex-wrap items-cross-center justify-between gap-1">
+        @if ($docs['crumbs'] !== [])
+        <nav aria-label="{{ __('larena-layout::site.docs.crumbs') }}"><ol class="flex flex-wrap gap-1">@foreach ($docs['crumbs'] as $crumb)<li><a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a></li>@endforeach</ol></nav>
+        @endif
+        @include('larena-layout::site.docs.search', ['docs' => $docs, 'area' => $docs['area']])
+    </div>
+    @endif
+    {{ $main }}
+    @if ($docs !== null && ($docs['prev'] !== null || $docs['next'] !== null))
+    <nav class="flex flex-wrap justify-between gap-1" aria-label="{{ __('larena-layout::site.docs.pager') }}">
+        @if ($docs['prev'] !== null)<a rel="prev" href="{{ $docs['prev']['url'] }}">← {{ $docs['prev']['title'] }}</a>@else<span></span>@endif
+        @if ($docs['next'] !== null)<a rel="next" href="{{ $docs['next']['url'] }}">{{ $docs['next']['title'] }} →</a>@endif
+    </nav>
+    @endif
+</main>
+@if ($docs === null)
+@isset($areas['sidebar'])<aside class="sf-composition-region" data-sf-composition-id="sidebar" data-sf-region="sidebar" data-sf-region-placement="end">{{ $areas['sidebar'] }}</aside>@endisset
+@endif
+@isset($areas['footer'])<footer class="sf-composition-region" data-sf-composition-id="footer" data-sf-region="footer" data-sf-region-placement="block">{{ $areas['footer'] }}</footer>@endisset
+</div></div>
