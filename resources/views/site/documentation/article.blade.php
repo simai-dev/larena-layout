@@ -18,7 +18,7 @@
     @if ($docs !== null)
     <div class="flex flex-wrap items-cross-center justify-between gap-1">
         @if ($docs['crumbs'] !== [])
-        <nav aria-label="{{ __('larena-layout::site.documentation.crumbs') }}"><ol class="flex flex-wrap gap-1">@foreach ($docs['crumbs'] as $crumb)<li><a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a></li>@endforeach</ol></nav>
+        <sf-breadcrumbs aria-label="{{ __('larena-layout::site.documentation.crumbs') }}">@foreach ($docs['crumbs'] as $crumb)<sf-breadcrumbs-item href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</sf-breadcrumbs-item>@endforeach</sf-breadcrumbs>
         @endif
         @include('larena-layout::site.documentation.search', ['docs' => $docs, 'area' => $docs['area']])
     </div>
