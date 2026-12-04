@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Оглавление статьи документации «На этой странице» (показ В1): шаблон `larena-docs-article` рисует справа `sf-contents` Framework (layout auto: колонка на широком экране, кнопка на узком) из `documentation.contents` — [{id, text, level}] разделов страницы с их якорями, которые кладёт приложение; ссылки работают и без скрипта; при одном разделе и меньше оглавления нет. Тексты `site.documentation.contents` ru/en.
 - Шапка документации (`larena-docs-article`, `larena-docs-catalog`) показывает читателя справа (показ В1, R1): гостю — «Войти» на вход сайта с возвратом на эту страницу, вошедшему — имя и «Выйти» (POST на выход сайта с токеном сессии). Данные — `documentation.reader` от приложения (Root `SiteReaderAccount`); без них шапка как раньше. Новый шаблон `site/documentation/reader.blade.php`, тексты ru/en `site.documentation.reader.*`, только готовые классы и `sf-button` Framework.
 
 ## Snapshot catalog candidate — 2026-09-17
