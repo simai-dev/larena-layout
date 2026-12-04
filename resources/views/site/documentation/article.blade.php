@@ -3,10 +3,15 @@
      only, the page's own part and «назад / вперёд». What stands in the areas stays as the settings say: the header
      above, the side column under the menu, the footer below. `$documentation` comes from the application (Root's
      SitePageDocumentation): its title and address, the crumbs, the tree of its pages, the previous and the next page, and
-     where its search answers; without it the template is the side-column one. --}}
+     where its search answers, and who reads it (`reader`, the header's «Войти» or name and «Выйти»); without it the
+     template is the side-column one. --}}
 @php($docs = is_array($documentation ?? null) ? $documentation : null)
 <div class="sf-composition-regions" data-sf-composition-id="regions" data-larena-docs="article"><div class="sf-composition-regions-grid">
+@if (is_array($docs['reader'] ?? null))
+<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block"><div class="flex flex-wrap items-cross-center justify-between gap-1">@isset($areas['header'])<div>{{ $areas['header'] }}</div>@endisset @include('larena-layout::site.documentation.reader', ['reader' => $docs['reader']])</div></header>
+@else
 @isset($areas['header'])<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block">{{ $areas['header'] }}</header>@endisset
+@endif
 @if ($docs !== null)
 <nav class="sf-composition-region" data-sf-composition-id="docs-menu" data-sf-region="sidebar" data-sf-region-placement="start" aria-label="{{ $docs['title'] }}">
     <p><a href="{{ $docs['url'] }}"><strong>{{ $docs['title'] }}</strong></a></p>

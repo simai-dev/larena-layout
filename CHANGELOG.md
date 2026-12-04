@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Шапка документации (`larena-docs-article`, `larena-docs-catalog`) показывает читателя справа (показ В1, R1): гостю — «Войти» на вход сайта с возвратом на эту страницу, вошедшему — имя и «Выйти» (POST на выход сайта с токеном сессии). Данные — `documentation.reader` от приложения (Root `SiteReaderAccount`); без них шапка как раньше. Новый шаблон `site/documentation/reader.blade.php`, тексты ru/en `site.documentation.reader.*`, только готовые классы и `sf-button` Framework.
+
 ## Snapshot catalog candidate — 2026-09-17
 
 - Add optional authorized digest-keyset history for PDO and file compiled snapshots, without changing activation or rollback interfaces.
