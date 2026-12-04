@@ -5,7 +5,7 @@
      the full results page for more. Without script it is a plain form to that page. --}}
 <div data-larena-docs-search>
     <sf-search for="larena-docs-search" shortcut="mod+k /" data-action="{{ $docs['search'] }}" data-locale="{{ $docs['locale'] }}" data-area="{{ $area ?? '' }}"></sf-search>
-    <sf-button id="larena-docs-search" icon-start="search" text="{{ __('larena-layout::site.documentation.search') }}" appearance="tonal" scheme="on-surface" text-position="start" shortcut="mod+k"></sf-button>
+    <sf-button id="larena-docs-search" icon-start="search" text="{{ __('larena-layout::site.documentation.search_short') }}" aria-label="{{ __('larena-layout::site.documentation.search') }}" appearance="outline" scheme="on-surface" size="1" shrink="icon" shortcut="mod+k"></sf-button>
     <noscript>
         <form method="get" action="{{ $docs['search'] }}" role="search">
             <input type="hidden" name="locale" value="{{ $docs['locale'] }}">

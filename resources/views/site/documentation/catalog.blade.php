@@ -1,19 +1,18 @@
-{{-- A metadocumentation (Docara on Larena, stage «Э3», vision §3, §10.1; temporary view until the Framework's
-     documentation components): the page's own part, a search over every documentation the reader may read, each hit
-     signed with the one it is from, and a card for each documentation under it. `$documentation` comes from the
+{{-- A metadocumentation (Docara on Larena, stage «Э3», vision §3, §10.1): the site bar as a documentation's (header.blade,
+     owner 2026-12-04) with a search over every documentation the reader may read, each hit signed with the one it is
+     from, the page's own part and a card for each documentation under it. `$documentation` comes from the
      application (Root's SitePageDocumentation); its `children` are the documentations, each with its title, address
      and description; its `reader` puts «Войти» or the reader's name and «Выйти» at the right of the header. --}}
 @php($docs = is_array($documentation ?? null) ? $documentation : null)
 <div class="sf-composition-regions" data-sf-composition-id="regions" data-larena-docs="catalog"><div class="sf-composition-regions-grid">
-@if (is_array($docs['reader'] ?? null))
-<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block"><div class="flex flex-wrap items-cross-center justify-between gap-1">@isset($areas['header'])<div>{{ $areas['header'] }}</div>@endisset @include('larena-layout::site.documentation.reader', ['reader' => $docs['reader']])</div></header>
+@if ($docs !== null)
+<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block">@include('larena-layout::site.documentation.header', ['docs' => $docs, 'area' => null])</header>
 @else
 @isset($areas['header'])<header class="sf-composition-region" data-sf-composition-id="header" data-sf-region="header" data-sf-region-placement="block">{{ $areas['header'] }}</header>@endisset
 @endif
 <main class="sf-composition-region" data-sf-composition-id="main" data-sf-region="main" data-sf-region-placement="block">
     {{ $main }}
     @if ($docs !== null)
-    @include('larena-layout::site.documentation.search', ['docs' => $docs, 'area' => null])
     @if ($docs['children'] !== [])
     <ul class="flex flex-wrap gap-2" data-larena-docs-cards>
         @foreach ($docs['children'] as $child)
