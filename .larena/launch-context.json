@@ -385,6 +385,7 @@
     "resources/lang/ru/site.php",
     "resources/views/site/documentation/article.blade.php",
     "resources/views/site/documentation/catalog.blade.php",
+    "resources/views/site/documentation/reader.blade.php",
     "resources/views/site/documentation/search.blade.php",
     "resources/views/site/documentation/tree.blade.php"
   ],
