@@ -88,22 +88,31 @@ final readonly class PageProjectionResolver
     }
 
     /**
-     * One request-time binding of a projected page: a `storage_list` read for this
-     * visitor, locale and page of the list. The host passes the request context
-     * (`locale`, `cursor`) through to its owner resolver as the binding's `request`.
+     * One request-time binding of a projected page, read for this visitor: a `storage_list` (a page of a list, with
+     * its cursor) or a `storage_entry` (one record, the block «Запись», StorageRecordBlock). The host passes the request
+     * context through to its owner resolver as the binding's `request`: `locale`, `cursor` and `current_record`
+     * (strings or null), and for an entry `record_id`, the record it names.
+     *
+     * A dynamic node of the site (`node`: PageNode, or what PageNode::of() takes; only where the host passes one) puts
+     * its parameters' records in place of `{"$node":"<parameter>"}` here, before the owner sees the binding: a list's
+     * filters, an entry's record. A reference this request has no record for (no node, an address without the
+     * parameter, no current record for an entry) answers `empty` without asking the owner: never everything, never
+     * another record, never an error. With a node and no `current_record` the current record is the node's
+     * (PageNode::current(), the last parameter's).
      *
      * A record value that the projection would refuse to carry (markup, a path, an
      * unsafe key) is left out of that record rather than failing the whole list.
      *
-     * @param array<string, mixed> $binding a `storage_list` binding of the page
-     * @param array<string, mixed> $request `locale` and `cursor`, strings or null
+     * @param array<string, mixed> $binding a `storage_list` or `storage_entry` binding of the page
+     * @param array<string, mixed> $request `locale`, `cursor`, `current_record` (strings or null) and `node`
      * @return array{continuation: ?string, locale: string, records: list<array{record_id: string, values: array<string, mixed>}>, state: string, target: string}
      */
     public function resolveRequestBinding(array $binding, string $actor, string $scopeRef, array $request): array
     {
-        if (($binding['kind'] ?? null) !== StorageListBindingQuery::KIND
+        $kind = $binding['kind'] ?? null;
+        if (!in_array($kind, [StorageListBindingQuery::KIND, StorageRecordBlock::KIND], true)
             || !is_string($binding['target'] ?? null)
-            || !is_array($binding['query'] ?? null)) {
+            || ($kind === StorageListBindingQuery::KIND && !is_array($binding['query'] ?? null))) {
             throw new LayoutRejected('layout_binding_kind_unknown');
         }
         $context = [];
@@ -114,14 +123,45 @@ final readonly class PageProjectionResolver
             }
             $context[$key] = $value;
         }
+        $node = PageNode::of($request['node'] ?? null);
+        // On a dynamic node the current record is the last parameter's, unless the host names another.
+        $context['current_record'] ??= $node?->current();
+        $empty = static fn (): array => ['continuation' => null, 'locale' => is_string($context['locale']) ? $context['locale'] : '',
+            'records' => [], 'state' => 'empty', 'target' => (string) $binding['target']];
+        if ($kind === StorageRecordBlock::KIND) {
+            unset($binding['query']);
+            $record = StorageListBindingQuery::recordOf(StorageRecordBlock::reference($binding['record'] ?? null), $context['current_record'], $node);
+            if ($record === null) {
+                return $empty();
+            }
+            $context['record_id'] = $record;
+            $context['cursor'] = null;
+        } else {
+            $query = StorageListBindingQuery::normalize($binding['query']);
+            if (StorageListBindingQuery::usesNode($query['filters'])) {
+                // The node's records in place; `$current` stays for the owner, who knows the current record.
+                foreach ($query['filters'] as $field => $condition) {
+                    $reference = is_array($condition['value'] ?? null) ? $condition['value'] : [];
+                    if (isset($reference[StorageListBindingQuery::NODE])) {
+                        $record = $node?->recordOf($reference[StorageListBindingQuery::NODE]);
+                        if ($record === null) {
+                            return $empty();
+                        }
+                        $query['filters'][$field]['value'] = $record;
+                    }
+                }
+                $binding['query'] = $query;
+            }
+        }
         try {
             $result = $this->owners->resolve($binding + ['request' => $context], $actor, $scopeRef);
         } catch (Throwable) {
             throw new LayoutRejected('layout_binding_unavailable', 'A page binding could not be resolved.');
         }
         $value = $result->value;
-        if ($result->kind !== StorageListBindingQuery::KIND
+        if ($result->kind !== $kind
             || ($value['target'] ?? null) !== $binding['target']
+            || ($kind === StorageRecordBlock::KIND && (($value['continuation'] ?? null) !== null || !is_array($value['records'] ?? null) || count($value['records']) > 1))
             || !in_array($value['state'] ?? null, ['ready', 'empty', 'preparing', 'unavailable'], true)
             || !is_string($value['locale'] ?? null)
             || !(is_string($value['continuation'] ?? null) || ($value['continuation'] ?? null) === null)

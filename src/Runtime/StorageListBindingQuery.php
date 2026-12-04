@@ -44,6 +44,12 @@ final class StorageListBindingQuery
 
     public const CURRENT_RECORD = 'record_id';
 
+    /**
+     * A filter value that is a record the address of a dynamic node names: `{"$node":"<parameter>"}`, the parameter's
+     * record (PageNode). Shown only where the host passes a node (the feature `storage.site_dynamic_nodes`).
+     */
+    public const NODE = '$node';
+
     private const FIELD_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/D';
 
     private const SORT_FIELD_PATTERN = '/^_?[a-z][a-z0-9_]{0,63}$/D';
@@ -99,7 +105,7 @@ final class StorageListBindingQuery
                 throw self::reject();
             }
             if ($keys === ['operator', 'value']) {
-                $normalized[$field] = ['operator' => $operator, 'value' => self::isCurrent($condition['value']) ? [self::CURRENT => self::CURRENT_RECORD] : self::scalar($condition['value'])];
+                $normalized[$field] = ['operator' => $operator, 'value' => self::reference($condition['value']) ?? self::scalar($condition['value'])];
             } elseif ($keys === ['operator', 'values']) {
                 $values = $condition['values'];
                 if (!is_array($values) || !array_is_list($values) || $values === [] || count($values) > 100) {
@@ -117,30 +123,111 @@ final class StorageListBindingQuery
         return $normalized;
     }
 
-    private static function isCurrent(mixed $value): bool
+    /**
+     * A record reference as normalized (`{"$current":"record_id"}` or `{"$node":"<parameter>"}`), or null when the value
+     * is none; a value that looks like a reference and is not a valid one is refused, never taken as a value.
+     *
+     * @return array<string, string>|null
+     */
+    public static function reference(mixed $value): ?array
     {
-        return is_array($value) && count($value) === 1 && ($value[self::CURRENT] ?? null) === self::CURRENT_RECORD;
+        if (!is_array($value)) {
+            return null;
+        }
+        if (count($value) === 1 && ($value[self::CURRENT] ?? null) === self::CURRENT_RECORD) {
+            return [self::CURRENT => self::CURRENT_RECORD];
+        }
+        if (count($value) === 1 && is_string($value[self::NODE] ?? null) && preg_match(PageNode::NAME_PATTERN, $value[self::NODE]) === 1) {
+            return [self::NODE => $value[self::NODE]];
+        }
+
+        throw self::reject();
+    }
+
+    /**
+     * The record a normalized reference names in this request: the current record, or the node's parameter's record;
+     * null when there is none (no current record, no node, or an address without that parameter).
+     *
+     * @param array<string, string> $reference
+     */
+    public static function recordOf(array $reference, ?string $currentRecord, ?PageNode $node): ?string
+    {
+        if (isset($reference[self::NODE])) {
+            return $node?->recordOf($reference[self::NODE]);
+        }
+
+        return $currentRecord;
     }
 
     /**
      * Normalized filters with the current record in place; null when one asks for it and there is none: such a list is
-     * empty, never everything.
+     * empty, never everything. A filter by a node's parameter has no node here, so such a list is empty too
+     * (withContext() gives it one).
      *
      * @param array<string, array<string, mixed>> $filters
      * @return array<string, array<string, mixed>>|null
      */
     public static function withCurrent(array $filters, ?string $currentRecord): ?array
     {
+        return self::withContext($filters, $currentRecord, null);
+    }
+
+    /**
+     * Normalized filters with every record reference in place: `$current` by the current record, `$node` by the node's
+     * parameter's record; null when one names a record this request has none of: such a list is empty, never everything.
+     *
+     * @param array<string, array<string, mixed>> $filters
+     * @return array<string, array<string, mixed>>|null
+     */
+    public static function withContext(array $filters, ?string $currentRecord, ?PageNode $node): ?array
+    {
         foreach ($filters as $field => $condition) {
-            if (self::isCurrent($condition['value'] ?? null)) {
-                if ($currentRecord === null) {
-                    return null;
-                }
-                $filters[$field]['value'] = $currentRecord;
+            $value = $condition['value'] ?? null;
+            if (!is_array($value)) {
+                continue;
+            }
+            $record = self::recordOf(self::reference($value) ?? [], $currentRecord, $node);
+            if ($record === null) {
+                return null;
+            }
+            $filters[$field]['value'] = $record;
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Normalized filters as a save-time check reads them: every record reference by one sample record id, so the storage
+     * checks the filtered field as it will when the page is shown (the records are known only then).
+     *
+     * @param array<string, array<string, mixed>> $filters
+     * @return array<string, array<string, mixed>>
+     */
+    public static function forCheck(array $filters, string $sampleRecord): array
+    {
+        foreach ($filters as $field => $condition) {
+            if (is_array($condition['value'] ?? null)) {
+                $filters[$field]['value'] = $sampleRecord;
             }
         }
 
         return $filters;
+    }
+
+    /**
+     * Whether the filters name a node's parameter: a list that does is read only with a node.
+     *
+     * @param array<string, array<string, mixed>> $filters
+     */
+    public static function usesNode(array $filters): bool
+    {
+        foreach ($filters as $condition) {
+            if (is_array($condition['value'] ?? null) && isset($condition['value'][self::NODE])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function scalar(mixed $value): string|int|float|bool|null

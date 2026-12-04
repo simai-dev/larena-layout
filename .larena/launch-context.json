@@ -387,7 +387,13 @@
     "resources/views/site/documentation/catalog.blade.php",
     "resources/views/site/documentation/reader.blade.php",
     "resources/views/site/documentation/search.blade.php",
-    "resources/views/site/documentation/tree.blade.php"
+    "resources/views/site/documentation/tree.blade.php",
+    "resources/lang/en/blocks.php",
+    "resources/lang/ru/blocks.php",
+    "src/Runtime/PageNode.php",
+    "src/Runtime/SiteMenuBlock.php",
+    "src/Runtime/StorageRecordBlock.php",
+    "tests/Unit/SiteNodeBlocksTest.php"
   ],
   "forbidden_files": [
     "config/*",
