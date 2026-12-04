@@ -389,7 +389,10 @@
     "resources/views/site/documentation/header.blade.php",
     "resources/views/site/documentation/reader.blade.php",
     "resources/views/site/documentation/search.blade.php",
-    "resources/views/site/documentation/tree.blade.php"
+    "resources/views/site/documentation/tree.blade.php",
+    "src/Appearance/SiteAppearance.php",
+    "resources/lang/ru/appearance.php",
+    "resources/lang/en/appearance.php"
   ],
   "forbidden_files": [
     "config/*",

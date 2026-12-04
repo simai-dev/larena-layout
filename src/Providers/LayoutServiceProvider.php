@@ -75,6 +75,10 @@ final class LayoutServiceProvider extends ServiceProvider
                     LayoutSettingDefinitions::register($registry, $app->make(SiteTemplateCatalog::class),
                         static fn (string $key, string $locale): string => (string) $app->make('translator')->get($key, [], $locale));
                 }
+                if (!$registry->declares(\Larena\Layout\Appearance\SiteAppearance::COLOR)) {
+                    \Larena\Layout\Appearance\SiteAppearance::register($registry, LayoutSettingDefinitions::WRITE,
+                        static fn (string $key, string $locale): string => (string) $app->make('translator')->get($key, [], $locale));
+                }
             });
         }
         if (interface_exists(PropertyContentBlockValidator::class)) {
