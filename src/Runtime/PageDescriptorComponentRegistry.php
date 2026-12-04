@@ -11,7 +11,7 @@ final readonly class PageDescriptorComponentRegistry
     /** A block of rich text: its `body`, made safe when the site shows it. */
     public const TEXT = 'larena.text';
 
-    /** A block of links to the site's pages: `root` (`top` or `current`), `depth` (1 to 3) and a `title`. */
+    /** A block of links: the site's structure (`root` `top` or `current`, `depth` 1 to 3) or a hand-made list (SiteMenuBlock). */
     public const MENU = 'larena.menu';
 
     /**

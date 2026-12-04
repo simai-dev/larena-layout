@@ -16,6 +16,7 @@ $tests = [
     __DIR__ . '/../tests/Unit/PageAssemblyDescriptorTest.php',
     __DIR__ . '/../tests/Unit/StorageListBindingTest.php',
     __DIR__ . '/../tests/Unit/StorageListPageBlocksTest.php',
+    __DIR__ . '/../tests/Unit/SiteNodeBlocksTest.php',
     __DIR__ . '/../tests/Unit/PageContentBlocksTest.php',
     __DIR__ . '/../tests/Unit/LayoutArtifactNormalizerTest.php',
     __DIR__ . '/../tests/Unit/LayoutArtifactResolverTest.php',

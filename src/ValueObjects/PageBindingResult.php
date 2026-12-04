@@ -60,6 +60,20 @@ final readonly class PageBindingResult
         return new self('storage_list', $value);
     }
 
+    /**
+     * One record of a source read for this request (`storage_entry`, the block «Запись», StorageRecordBlock): the shape
+     * of a list's page with at most one record and no continuation; `empty` when the visitor may not read it or it is
+     * not published.
+     *
+     * @param array<string, mixed> $value
+     */
+    public static function storageEntry(array $value): self
+    {
+        self::exactKeys($value, ['continuation', 'locale', 'records', 'state', 'target']);
+
+        return new self('storage_entry', $value);
+    }
+
     /** @param array<string,mixed> $value */
     public static function setting(array $value): self
     {

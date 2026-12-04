@@ -22,7 +22,12 @@ use Larena\Property\Contracts\PropertyContentBlockValidator;
  *   `layout_block_param_invalid:target`, `…:query`); its other params (`title`, `title_field`, `summary_field`) are
  *   props, as in an assembly;
  * - `larena.text`: `body`, a string of rich text within a length (markup is its point, so it is no prop); `larena.menu`:
- *   `root` (`top` or `current`) and `depth` (1 to 3), both optional.
+ *   `source` (`structure` or `manual`), `root` (`top` or `current`), `depth` (1 to 3) and a hand-made `items` list, all
+ *   optional (SiteMenuBlock::errors());
+ * - `larena.record`: `target` (required, as a list's) and `record` (optional: `{"$current":"record_id"}` or
+ *   `{"$node":"<parameter>"}`, StorageRecordBlock::errors()); its other params are props.
+ *
+ * A list's query may filter by `{"$node":"<parameter>"}` as by `{"$current":"record_id"}` (StorageListBindingQuery).
  *
  * An unknown type is Property's `property_content_block_unknown:<type>`. Whether a list's fields exist and are public
  * is the storage's answer when the page is saved or shown, as for an assembly (PageBindingValidator).
@@ -73,12 +78,13 @@ final readonly class PageContentBlockValidator implements PropertyContentBlockVa
             }
         }
         if ($type === PageDescriptorComponentRegistry::MENU) {
-            if (!in_array($params['root'] ?? 'top', ['top', 'current'], true)) {
-                $errors[] = 'layout_block_param_invalid:root';
-            }
-            if (!in_array($params['depth'] ?? 1, [1, 2, 3], true)) {
-                $errors[] = 'layout_block_param_invalid:depth';
-            }
+            $errors = [...$errors, ...SiteMenuBlock::errors($params)];
+            // A hand-made menu's links are checked whole there: an address such as `/home/` is a link, not a path.
+            unset($props['items']);
+        }
+        if ($type === StorageRecordBlock::COMPONENT) {
+            $errors = [...$errors, ...StorageRecordBlock::errors($params)];
+            $props = array_diff_key($params, array_flip(StorageRecordBlock::BINDING_PARAMS));
         }
         if ($type === self::LIST_TYPE) {
             $props = array_diff_key($params, array_flip(PageAssemblyContentBlocks::LIST_BINDING_PARAMS));
