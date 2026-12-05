@@ -162,8 +162,8 @@ foreach (PageDescriptorComponentRegistry::DOCS as $type) {
     assert(is_file(dirname(__DIR__, 2).'/resources/views/site/documentation/blocks/'.substr($type, strlen('larena.docs.')).'.blade.php'));
 }
 
-// The ready-made «Документация»: a documentation of no docs blocks gets them where the preset puts them, around the
-// areas' own blocks; one that holds any is drawn as it is set; a template that is no documentation is left alone.
+// The ready-made «Документация», area by area: an area the documentation has not set gets the preset's blocks around
+// what it inherits; one it set is drawn as it is, an empty list too; a template that is no documentation is left alone.
 $brand = ['type' => PageDescriptorComponentRegistry::TEXT, 'version' => 1, 'params' => ['body' => '<p>Logo</p>']];
 $side = ['type' => PageDescriptorComponentRegistry::MENU, 'version' => 1, 'params' => []];
 $types = static fn (array $areas): array => array_map(static fn (mixed $value): array => array_column(is_array($value) ? $value : [], 'type'), $areas);
@@ -175,11 +175,24 @@ assert($types($preset) === [
     'aside' => [PageDescriptorComponentRegistry::DOCS_CONTENTS],
     'after' => [PageDescriptorComponentRegistry::DOCS_PAGER],
 ]);
-assert(DocumentationPreset::assembled($preset) && !DocumentationPreset::assembled(['header' => [$brand], 'sidebar' => 'not json']));
-$own = ['header' => [$brand], 'sidebar' => [['type' => PageDescriptorComponentRegistry::DOCS_PAGER, 'version' => 1, 'params' => []]]];
-assert(DocumentationPreset::apply(SiteTemplateCatalog::DOCS_ARTICLE, $own) === $own, 'an assembled documentation is drawn as it is set');
+$set = DocumentationPreset::apply(SiteTemplateCatalog::DOCS_ARTICLE, ['header' => [$brand], 'sidebar' => [], 'aside' => null, 'after' => null], ['sidebar' => true]);
+assert($types($set) === ['header' => ['larena.text', PageDescriptorComponentRegistry::DOCS_HEADER], 'sidebar' => [],
+    'aside' => [PageDescriptorComponentRegistry::DOCS_CONTENTS], 'after' => [PageDescriptorComponentRegistry::DOCS_PAGER]], 'an emptied area stays empty, the others keep the preset');
+$parts = ['sidebar' => [['type' => PageDescriptorComponentRegistry::DOCS_PAGER, 'version' => 1, 'params' => []]]];
+assert(DocumentationPreset::apply(SiteTemplateCatalog::DOCS_ARTICLE, $parts)['sidebar'] === $parts['sidebar'], 'an area holding a part is drawn as it is set');
 assert($types(DocumentationPreset::apply(SiteTemplateCatalog::DOCS_CATALOG, ['header' => []])) === ['header' => [PageDescriptorComponentRegistry::DOCS_HEADER]]);
 assert(DocumentationPreset::apply(SiteTemplateCatalog::DEFAULT, ['header' => [$brand]]) === ['header' => [$brand]]);
+// Whose an area is: the documentation's at or under the place of its template, a site's never, one holding a part always.
+$chain = ['site:main', 'record-docs', 'record-page'];
+$at = static fn (string $level, ?string $object): array => ['level' => $level, 'object' => $object];
+assert(DocumentationPreset::own($chain, $at('section', 'record-docs'), $at('section', 'record-docs')));
+assert(DocumentationPreset::own($chain, $at('section', 'record-docs'), $at('page', 'record-page')));
+assert(!DocumentationPreset::own($chain, $at('section', 'record-docs'), $at('site', 'site:main')));
+assert(!DocumentationPreset::own($chain, $at('section', 'record-docs'), $at('default', null)));
+assert(!DocumentationPreset::own($chain, $at('page', 'record-docs'), $at('section', 'record-docs')), 'a section value is above the page\'s own template');
+assert(!DocumentationPreset::own($chain, $at('site', 'site:main'), $at('site', 'site:main')));
+assert(DocumentationPreset::own($chain, $at('site', 'site:main'), $at('section', 'record-docs')));
+assert(DocumentationPreset::own($chain, $at('section', 'record-docs'), $at('site', 'site:main') + ['value' => $parts['sidebar']]));
 foreach ([SiteTemplateCatalog::DOCS_ARTICLE, SiteTemplateCatalog::DOCS_CATALOG] as $docs) {
     assert(array_diff(array_keys(DocumentationPreset::of($docs)), $templates->find($docs)['areas']) === [], 'the preset fills only the template\'s areas');
 }

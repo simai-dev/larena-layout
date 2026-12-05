@@ -13,8 +13,9 @@
      Each of these parts is a block of an area (model of the site, block 8; larena.docs.*): the bar in the header, the
      tree in the side column, «На этой странице» in the column at the end (`aside`), the neighbours under the article
      (`after`); they are moved, replaced or taken out in the area's blocks as any block is. `documentation.areas` from the
-     application holds each area as it stands (site/documentation/area.blade); a documentation not assembled from blocks
-     gets the ready-made «Документация» (DocumentationPreset), and so does an application that gives no `areas`. --}}
+     application holds each area as it stands (site/documentation/area.blade); an area the documentation has not set
+     itself gets the ready-made «Документация» around what it inherits (DocumentationPreset), and an application that
+     gives no `areas` gets the whole preset. --}}
 @php($docs = is_array($documentation ?? null) ? $documentation : null)
 @php($contents = $docs !== null && count($docs['contents'] ?? []) > 1 ? $docs['contents'] : [])
 @php($segments = $docs === null ? [] : (is_array($docs['areas'] ?? null) ? $docs['areas'] : [
