@@ -30,8 +30,12 @@ final class SiteTemplateCatalog
     /** The templates that draw a documentation: the application gives them `$documentation`. */
     public const DOCS = [self::DOCS_ARTICLE, self::DOCS_CATALOG];
 
-    /** Every area a template may have: each is one setting key, so each inherits on its own. */
-    public const AREAS = ['header', 'footer', 'sidebar'];
+    /**
+     * Every area a template may have: each is one setting key, so each inherits on its own. `aside` is the column at the
+     * end and `after` stands under the page's own part, as a documentation's «На этой странице» and «Предыдущая /
+     * Следующая» do (model of the site, block 8).
+     */
+    public const AREAS = ['header', 'footer', 'sidebar', 'aside', 'after'];
 
     /** @var array<string, array{key: string, label: string, view: string, areas: list<string>}> */
     private array $templates = [];
@@ -40,7 +44,7 @@ final class SiteTemplateCatalog
     {
         $this->register(self::DEFAULT, 'larena-layout::settings.templates.default', 'larena-layout::site.default', ['header', 'footer']);
         $this->register(self::WITH_SIDEBAR, 'larena-layout::settings.templates.sidebar', 'larena-layout::site.sidebar', ['header', 'sidebar', 'footer']);
-        $this->register(self::DOCS_ARTICLE, 'larena-layout::settings.templates.docs_article', 'larena-layout::site.documentation.article', ['header', 'sidebar', 'footer']);
+        $this->register(self::DOCS_ARTICLE, 'larena-layout::settings.templates.docs_article', 'larena-layout::site.documentation.article', ['header', 'sidebar', 'footer', 'aside', 'after']);
         $this->register(self::DOCS_CATALOG, 'larena-layout::settings.templates.docs_catalog', 'larena-layout::site.documentation.catalog', ['header', 'sidebar', 'footer']);
     }
 

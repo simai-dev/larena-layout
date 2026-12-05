@@ -390,6 +390,12 @@
     "resources/views/site/documentation/reader.blade.php",
     "resources/views/site/documentation/search.blade.php",
     "resources/views/site/documentation/tree.blade.php",
+    "resources/views/site/documentation/area.blade.php",
+    "resources/views/site/documentation/blocks/header.blade.php",
+    "resources/views/site/documentation/blocks/tree.blade.php",
+    "resources/views/site/documentation/blocks/contents.blade.php",
+    "resources/views/site/documentation/blocks/pager.blade.php",
+    "src/SiteTemplate/DocumentationPreset.php",
     "src/Appearance/SiteAppearance.php",
     "resources/lang/ru/appearance.php",
     "resources/lang/en/appearance.php"
