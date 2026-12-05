@@ -96,7 +96,7 @@ final readonly class PageProjectionResolver
      * unsafe key) is left out of that record rather than failing the whole list.
      *
      * @param array<string, mixed> $binding a `storage_list` binding of the page
-     * @param array<string, mixed> $request `locale` and `cursor`, strings or null
+     * @param array<string, mixed> $request `locale` and `cursor`, strings or null; `node`, the address's parameters
      * @return array{continuation: ?string, locale: string, records: list<array{record_id: string, values: array<string, mixed>}>, state: string, target: string}
      */
     public function resolveRequestBinding(array $binding, string $actor, string $scopeRef, array $request): array
@@ -114,6 +114,12 @@ final readonly class PageProjectionResolver
             }
             $context[$key] = $value;
         }
+        // The parameters of the page's address, for a filter on `$node` (StorageListBindingQuery::withNode()).
+        $node = StorageListBindingQuery::nodeParameters($request['node'] ?? null);
+        if ($node === null) {
+            throw new LayoutRejected('layout_binding_request_invalid');
+        }
+        $context['node'] = $node;
         try {
             $result = $this->owners->resolve($binding + ['request' => $context], $actor, $scopeRef);
         } catch (Throwable) {
