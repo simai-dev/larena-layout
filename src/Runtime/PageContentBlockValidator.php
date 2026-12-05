@@ -22,7 +22,9 @@ use Larena\Property\Contracts\PropertyContentBlockValidator;
  *   `layout_block_param_invalid:target`, `…:query`); its other params (`title`, `title_field`, `summary_field`) are
  *   props, as in an assembly;
  * - `larena.text`: `body`, a string of rich text within a length (markup is its point, so it is no prop); `larena.menu`:
- *   `root` (`top` or `current`) and `depth` (1 to 3), both optional.
+ *   `root` (`top` or `current`) and `depth` (1 to 3), both optional;
+ * - the parts of a documentation (`larena.docs.*`, PageDescriptorComponentRegistry::DOCS): no params
+ *   (`layout_block_params_invalid`).
  *
  * An unknown type is Property's `property_content_block_unknown:<type>`. Whether a list's fields exist and are public
  * is the storage's answer when the page is saved or shown, as for an assembly (PageBindingValidator).
@@ -79,6 +81,9 @@ final readonly class PageContentBlockValidator implements PropertyContentBlockVa
             if (!in_array($params['depth'] ?? 1, [1, 2, 3], true)) {
                 $errors[] = 'layout_block_param_invalid:depth';
             }
+        }
+        if (in_array($type, PageDescriptorComponentRegistry::DOCS, true) && $params !== []) {
+            return ['layout_block_params_invalid'];
         }
         if ($type === self::LIST_TYPE) {
             $props = array_diff_key($params, array_flip(PageAssemblyContentBlocks::LIST_BINDING_PARAMS));

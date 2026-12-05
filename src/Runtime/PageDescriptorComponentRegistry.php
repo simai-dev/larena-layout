@@ -15,12 +15,29 @@ final readonly class PageDescriptorComponentRegistry
     public const MENU = 'larena.menu';
 
     /**
+     * The parts of a documentation (model of the site, block 8), each a block of an area at the documentation's section:
+     * the site bar sf-header-site with the area's other blocks as its brand and menus, the documentation's tree (sf-menu,
+     * documentation-tree), «На этой странице» (sf-contents) and «Предыдущая / Следующая» (sf-pager). No params: what they
+     * show comes from the documentation the page is in; outside a documentation template they show nothing.
+     */
+    public const DOCS_HEADER = 'larena.docs.header';
+
+    public const DOCS_TREE = 'larena.docs.tree';
+
+    public const DOCS_CONTENTS = 'larena.docs.contents';
+
+    public const DOCS_PAGER = 'larena.docs.pager';
+
+    /** @var list<string> */
+    public const DOCS = [self::DOCS_HEADER, self::DOCS_TREE, self::DOCS_CONTENTS, self::DOCS_PAGER];
+
+    /**
      * @param list<string> $sectionComponents
      * @param list<string> $blockComponents
      */
     public function __construct(
         private array $sectionComponents = ['larena.section'],
-        private array $blockComponents = ['larena.content', 'larena.asset', 'larena.record', 'larena.tree', 'larena.list', self::TEXT, self::MENU],
+        private array $blockComponents = ['larena.content', 'larena.asset', 'larena.record', 'larena.tree', 'larena.list', self::TEXT, self::MENU, ...self::DOCS],
     ) {
     }
 
