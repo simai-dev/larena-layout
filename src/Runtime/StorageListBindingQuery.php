@@ -44,6 +44,19 @@ final class StorageListBindingQuery
 
     public const CURRENT_RECORD = 'record_id';
 
+    /**
+     * A filter value that is a parameter of the page's address (site model, block 4): `{"$node":"раздел"}` is the value
+     * the dynamic node's template gave `{раздел?}` in this address. Without it in the address the filter is left out, so
+     * `/news/` lists every news and `/news/company/` those of the section (larena-specs site-model-agreed.md §3, §9).
+     */
+    public const NODE = '$node';
+
+    /** A node parameter's name, as SiteNodeTemplate names it. */
+    public const NODE_PARAMETER_PATTERN = '/\A[\p{L}\p{N}_-]{1,60}\z/uD';
+
+    /** The most parameters an address gives (SiteNodeTemplate::MAX_PARAMETERS). */
+    public const MAX_NODE_PARAMETERS = 8;
+
     private const FIELD_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/D';
 
     private const SORT_FIELD_PATTERN = '/^_?[a-z][a-z0-9_]{0,63}$/D';
@@ -99,7 +112,12 @@ final class StorageListBindingQuery
                 throw self::reject();
             }
             if ($keys === ['operator', 'value']) {
-                $normalized[$field] = ['operator' => $operator, 'value' => self::isCurrent($condition['value']) ? [self::CURRENT => self::CURRENT_RECORD] : self::scalar($condition['value'])];
+                $value = $condition['value'];
+                $normalized[$field] = ['operator' => $operator, 'value' => match (true) {
+                    self::isCurrent($value) => [self::CURRENT => self::CURRENT_RECORD],
+                    self::nodeParameter($value) !== null => [self::NODE => self::nodeParameter($value)],
+                    default => self::scalar($value),
+                }];
             } elseif ($keys === ['operator', 'values']) {
                 $values = $condition['values'];
                 if (!is_array($values) || !array_is_list($values) || $values === [] || count($values) > 100) {
@@ -115,6 +133,63 @@ final class StorageListBindingQuery
         ksort($normalized, SORT_STRING);
 
         return $normalized;
+    }
+
+    /** The address parameter a filter value names, `{"$node":"<parameter>"}`; null when it names none. */
+    private static function nodeParameter(mixed $value): ?string
+    {
+        $parameter = is_array($value) && count($value) === 1 ? ($value[self::NODE] ?? null) : null;
+
+        return is_string($parameter) && preg_match(self::NODE_PARAMETER_PATTERN, $parameter) === 1 ? $parameter : null;
+    }
+
+    /**
+     * Normalized filters with the address's parameters in place: a filter on a parameter the address gave takes its
+     * value, one on a parameter it did not give is left out (the node's state without it lists them all).
+     *
+     * @param array<string, array<string, mixed>> $filters
+     * @param array<string, string> $parameters the parameters of the page's address, by name
+     * @return array<string, array<string, mixed>>
+     */
+    public static function withNode(array $filters, array $parameters): array
+    {
+        foreach ($filters as $field => $condition) {
+            $parameter = self::nodeParameter($condition['value'] ?? null);
+            if ($parameter === null) {
+                continue;
+            }
+            $value = $parameters[$parameter] ?? null;
+            if (is_string($value) && $value !== '') {
+                $filters[$field]['value'] = $value;
+            } else {
+                unset($filters[$field]);
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * The parameters of a page's address as a request carries them: names and values are strings, at most eight; null
+     * when they are not that.
+     *
+     * @return array<string, string>|null
+     */
+    public static function nodeParameters(mixed $parameters): ?array
+    {
+        if ($parameters === null) {
+            return [];
+        }
+        if (!is_array($parameters) || count($parameters) > self::MAX_NODE_PARAMETERS) {
+            return null;
+        }
+        foreach ($parameters as $name => $value) {
+            if (!is_string($name) || preg_match(self::NODE_PARAMETER_PATTERN, $name) !== 1 || !is_string($value) || strlen($value) > 255) {
+                return null;
+            }
+        }
+
+        return $parameters;
     }
 
     private static function isCurrent(mixed $value): bool
