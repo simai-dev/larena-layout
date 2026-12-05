@@ -28,6 +28,8 @@ use Larena\Property\Contracts\PropertyContentBlockValidator;
  *     list's), `root` and `depth` as above;
  *   - `manual`, a list of links in the block itself: `links`, 1 to MENU_LINKS_MAX of `{title, url}`, a title of 1 to 191
  *     characters, an address on the site (`/…`) or a web address (`http(s)://…`) (`layout_block_param_invalid:links`);
+ * - `larena.state` (model of the site, block 5): where a dynamic node's state begins, `state` (its name, empty or a
+ *   template parameter's) and optionally `template` (a layout key), nothing else (PageContentStates::errors());
  * - the parts of a documentation (`larena.docs.*`, PageDescriptorComponentRegistry::DOCS): no params
  *   (`layout_block_params_invalid`).
  *
@@ -89,6 +91,9 @@ final readonly class PageContentBlockValidator implements PropertyContentBlockVa
         }
         if ($type === PageDescriptorComponentRegistry::MENU) {
             $errors = [...$errors, ...self::menuErrors($params)];
+        }
+        if ($type === PageDescriptorComponentRegistry::STATE) {
+            return PageContentStates::errors($params);
         }
         if (in_array($type, PageDescriptorComponentRegistry::DOCS, true) && $params !== []) {
             return ['layout_block_params_invalid'];

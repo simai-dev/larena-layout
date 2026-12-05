@@ -15,6 +15,12 @@ final readonly class PageDescriptorComponentRegistry
     public const MENU = 'larena.menu';
 
     /**
+     * Where a dynamic node's state begins in its blocks (model of the site, block 5): `state`, its name, and optionally
+     * `template`, its layout (PageContentStates). It shows nothing itself.
+     */
+    public const STATE = 'larena.state';
+
+    /**
      * The parts of a documentation (model of the site, block 8), each a block of an area at the documentation's section:
      * the site bar sf-header-site with the area's other blocks as its brand and menus, the documentation's tree (sf-menu,
      * documentation-tree), «На этой странице» (sf-contents) and «Предыдущая / Следующая» (sf-pager). No params: what they
@@ -37,7 +43,7 @@ final readonly class PageDescriptorComponentRegistry
      */
     public function __construct(
         private array $sectionComponents = ['larena.section'],
-        private array $blockComponents = ['larena.content', 'larena.asset', 'larena.record', 'larena.tree', 'larena.list', self::TEXT, self::MENU, ...self::DOCS],
+        private array $blockComponents = ['larena.content', 'larena.asset', 'larena.record', 'larena.tree', 'larena.list', self::TEXT, self::MENU, self::STATE, ...self::DOCS],
     ) {
     }
 
