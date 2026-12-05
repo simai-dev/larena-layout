@@ -131,6 +131,22 @@ assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::TEXT, 1, ['bo
 assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['root' => 'top', 'depth' => 2, 'title' => 'Menu']) === []);
 assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['root' => 'side']) === ['layout_block_param_invalid:root']);
 assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['depth' => 9]) === ['layout_block_param_invalid:depth']);
+// Block 3: a menu from a storage's tree names the storage; a menu of its own links holds safe addresses only.
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'structure', 'root' => 'current', 'depth' => 1]) === []);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'side']) === ['layout_block_param_invalid:source']);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'tree', 'target' => 'catalog.sections', 'depth' => 2]) === []);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'tree']) === ['layout_block_param_invalid:target']);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'tree', 'target' => 'Bad Target']) === ['layout_block_param_invalid:target']);
+$links = [['title' => 'О нас', 'url' => '/about'], ['title' => 'Docs', 'url' => 'https://example.org/docs?a=1#b']];
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => $links]) === []);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual']) === ['layout_block_param_invalid:links']);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => []]) === ['layout_block_param_invalid:links']);
+foreach (['//evil.example', 'javascript:alert(1)', 'ftp://host/x', 'about us', '', 'https://'] as $url) {
+    assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => [['title' => 'X', 'url' => $url]]]) !== [], $url);
+}
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => [['title' => ' ', 'url' => '/a']]]) === ['layout_block_param_invalid:links']);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => [['title' => 'A', 'url' => '/a', 'icon' => 'x']]]) === ['layout_block_param_invalid:links']);
+assert($withBlocks->validateBlock(PageDescriptorComponentRegistry::MENU, 1, ['source' => 'manual', 'links' => array_fill(0, PageContentBlockValidator::MENU_LINKS_MAX + 1, ['title' => 'A', 'url' => '/a'])]) === ['layout_block_param_invalid:links']);
 
 // The templates: a package declares one, an unknown key reads as the default, and an area must be a known one.
 $templates = new SiteTemplateCatalog();
