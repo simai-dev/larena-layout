@@ -217,20 +217,21 @@ foreach ([SiteTemplateCatalog::DOCS_ARTICLE, SiteTemplateCatalog::DOCS_CATALOG] 
 assert(PageAssemblyContentBlocks::outsideContent(null) === 0);
 assert(PageAssemblyContentBlocks::outsideContent(['regions' => [['id' => 'region.footer', 'sections' => [['id' => 's', 'sort' => 1, 'blocks' => [['id' => 'b', 'sort' => 1]]]]]]]) === 1);
 
-// The states of a dynamic node in its blocks (model of the site, block 5): a `larena.state` block opens one.
+// The states of a dynamic node (model of the site, block 5): its field «Состояния» holds one `larena.state` per state.
 $validator = PageContentBlockValidator::of(new PageAssemblyDescriptorNormalizer(new PageDescriptorComponentRegistry()));
-assert($validator->validateBlock('larena.state', 1, ['state' => 'новость', 'template' => 'larena-sidebar']) === []);
+$text = static fn (string $body): array => ['type' => 'larena.text', 'version' => 1, 'params' => ['body' => $body]];
+$state = static fn (string $name, array $blocks = [], ?string $template = null): array => ['type' => 'larena.state', 'version' => 1,
+    'params' => ['state' => $name, 'blocks' => $blocks] + ($template === null ? [] : ['template' => $template])];
+assert($validator->validateBlock('larena.state', 1, $state('новость', [$text('x')], 'larena-sidebar')['params']) === []);
 assert($validator->validateBlock('larena.state', 1, ['state' => '']) === []);
 assert($validator->validateBlock('larena.state', 1, ['state' => 'a/b']) === ['layout_block_param_invalid:state']);
 assert($validator->validateBlock('larena.state', 1, ['state' => 'x', 'template' => 'Bad Key']) === ['layout_block_param_invalid:template']);
 assert($validator->validateBlock('larena.state', 1, ['state' => 'x', 'title' => 'y']) === ['layout_block_params_invalid']);
-$text = static fn (string $body): array => ['type' => 'larena.text', 'version' => 1, 'params' => ['body' => $body]];
-$state = static fn (string $name, ?string $template = null): array => ['type' => 'larena.state', 'version' => 1, 'params' => ['state' => $name] + ($template === null ? [] : ['template' => $template])];
-$blocks = [$text('all'), $state('раздел'), $text('section'), $state('новость', 'larena-sidebar'), $state('раздел', 'x'), $text('late')];
-assert(\Larena\Layout\Runtime\PageContentStates::own($blocks) === [$text('all')]);
-assert(\Larena\Layout\Runtime\PageContentStates::of($blocks, 'раздел') === ['blocks' => [$text('section')], 'template' => null]);
-assert(\Larena\Layout\Runtime\PageContentStates::of($blocks, 'новость') === ['blocks' => [], 'template' => 'larena-sidebar']);
-assert(\Larena\Layout\Runtime\PageContentStates::of($blocks, 'год') === null);
-assert(\Larena\Layout\Runtime\PageContentStates::own([$text('a')]) === [$text('a')]);
+assert($validator->validateBlock('larena.state', 1, $state('x', [['type' => 'larena.text', 'version' => 1, 'params' => []]])['params']) === ['layout_block_param_invalid:blocks']);
+assert($validator->validateBlock('larena.state', 1, $state('x', [$state('y')])['params']) === ['layout_block_param_invalid:blocks']);
+$states = [$state('раздел', [$text('section')]), $state('новость', [], 'larena-sidebar'), $state('раздел', [$text('late')], 'x')];
+assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'раздел') === ['blocks' => [$text('section')], 'template' => null]);
+assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'новость') === ['blocks' => [], 'template' => 'larena-sidebar']);
+assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'год') === null);
 
 echo "PageContentBlocksTest passed.\n";

@@ -15,8 +15,8 @@ final readonly class PageDescriptorComponentRegistry
     public const MENU = 'larena.menu';
 
     /**
-     * Where a dynamic node's state begins in its blocks (model of the site, block 5): `state`, its name, and optionally
-     * `template`, its layout (PageContentStates). It shows nothing itself.
+     * One state of a dynamic node in its field «Состояния» (model of the site, block 5): `state`, its name, optionally
+     * `template`, its layout, and `blocks`, its content (PageContentStates).
      */
     public const STATE = 'larena.state';
 
