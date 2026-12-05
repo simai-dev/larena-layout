@@ -222,13 +222,30 @@ assert($projection === $resolver->project('scope:site.main', 'site.news', 'actor
 // When the page is shown, the list is read with the request context; unsafe values are left out.
 $owner->reset();
 $page = $resolver->resolveRequestBinding($projected, 'actor:editor', 'scope:site.main', ['locale' => 'ru', 'cursor' => 'abc']);
-assert(($owner->calls()[0]['request'] ?? null) === ['locale' => 'ru', 'cursor' => 'abc', 'current_record' => null]);
+assert(($owner->calls()[0]['request'] ?? null) === ['locale' => 'ru', 'cursor' => 'abc', 'current_record' => null, 'node' => []]);
 
 // A filter on the record the page shows: kept as it is written, in place once there is a record, and no list at all without one.
 $current = \Larena\Layout\Runtime\StorageListBindingQuery::normalize(['filters' => ['about' => ['operator' => 'eq', 'value' => ['$current' => 'record_id']]]])['filters'];
 assert($current['about']['value'] === ['$current' => 'record_id']);
 assert(\Larena\Layout\Runtime\StorageListBindingQuery::withCurrent($current, 'record-1')['about']['value'] === 'record-1');
 assert(\Larena\Layout\Runtime\StorageListBindingQuery::withCurrent($current, null) === null);
+
+// A filter on a parameter of the page's address (site model, block 4): its value in place, left out without it.
+$node = \Larena\Layout\Runtime\StorageListBindingQuery::normalize(['filters' => ['rubric' => ['operator' => 'eq', 'value' => ['$node' => 'раздел']], 'kind' => ['operator' => 'eq', 'value' => 'news']]])['filters'];
+assert($node['rubric']['value'] === ['$node' => 'раздел']);
+assert(\Larena\Layout\Runtime\StorageListBindingQuery::withNode($node, ['раздел' => 'company'])['rubric']['value'] === 'company');
+assert(\Larena\Layout\Runtime\StorageListBindingQuery::withNode($node, []) === ['kind' => ['operator' => 'eq', 'value' => 'news']]);
+assert(\Larena\Layout\Runtime\StorageListBindingQuery::nodeParameters(['раздел' => 'company']) === ['раздел' => 'company']);
+assert(\Larena\Layout\Runtime\StorageListBindingQuery::nodeParameters(['раздел' => ['x']]) === null && \Larena\Layout\Runtime\StorageListBindingQuery::nodeParameters(null) === []);
+$owner->reset();
+$resolver->resolveRequestBinding($projected, 'actor:editor', 'scope:site.main', ['locale' => 'ru', 'node' => ['раздел' => 'company']]);
+assert(($owner->calls()[0]['request']['node'] ?? null) === ['раздел' => 'company']);
+try {
+    $resolver->resolveRequestBinding($projected, 'actor:editor', 'scope:site.main', ['locale' => 'ru', 'node' => 'company']);
+    throw new RuntimeException('node parameters that are not a map were accepted');
+} catch (LayoutRejected $rejected) {
+    assert($rejected->reasonCode === 'layout_binding_request_invalid');
+}
 assert($page['state'] === 'ready' && $page['locale'] === 'ru' && $page['continuation'] === 'next-page-cursor');
 assert($page['records'][0] === ['record_id' => 'news-1', 'values' => ['order_index' => 2, 'title' => 'First']], json_encode($page['records'][0]));
 assert($page['records'][1]['values'] === ['title' => 'Second']);
