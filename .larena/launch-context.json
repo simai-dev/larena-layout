@@ -71,6 +71,7 @@
     "src/Runtime/StorageListPageBlocks.php",
     "tests/Unit/StorageListPageBlocksTest.php",
     "src/Runtime/PageContentBlockValidator.php",
+    "src/Runtime/PageContentStates.php",
     "src/Runtime/PageAssemblyContentBlocks.php",
     "tests/Unit/PageContentBlocksTest.php",
     "composer.lock",
