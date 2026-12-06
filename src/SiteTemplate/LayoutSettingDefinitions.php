@@ -23,6 +23,9 @@ final class LayoutSettingDefinitions
 
     public const AREA_PREFIX = 'layout.area.';
 
+    /** The zone of the page each area is (SettingDefinition::ZONES): what the admin groups and labels them by. */
+    public const ZONES = ['header' => 'header', 'footer' => 'footer', 'sidebar' => 'sidebar', 'aside' => 'sidebar', 'after' => 'main'];
+
     public const OPTIONS = 'layout.site_templates';
 
     /** The right that changes a site's look: the same as the site's other settings. */
@@ -41,10 +44,11 @@ final class LayoutSettingDefinitions
             'label' => $word !== null ? (string) $word($template['label'], $locale) : $template['label'],
         ], $templates->all()));
         $definitions = [new SettingDefinition(self::TEMPLATE, 'larena/layout', 'larena-layout::settings.template', 'layout', 'choice', 'site',
-            SiteTemplateCatalog::DEFAULT, right: self::WRITE, order: 10, optionsSource: self::OPTIONS, levels: $levels, lockable: true, visitorVisible: true)];
+            SiteTemplateCatalog::DEFAULT, right: self::WRITE, order: 10, optionsSource: self::OPTIONS, levels: $levels, lockable: true, visitorVisible: true, zone: 'page')];
         foreach (SiteTemplateCatalog::AREAS as $position => $area) {
             $definitions[] = new SettingDefinition(self::area($area), 'larena/layout', 'larena-layout::settings.areas.'.$area, 'layout', 'content', 'site',
-                null, right: self::WRITE, order: 20 + $position * 10, hidden: true, levels: $levels, lockable: true, localized: true, visitorVisible: true);
+                null, right: self::WRITE, order: 20 + $position * 10, hidden: true, levels: $levels, lockable: true, localized: true, visitorVisible: true,
+                zone: self::ZONES[$area]);
         }
         $registry->register(...$definitions);
     }
