@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Larena\Layout\SiteTemplate;
 
 use Larena\Setting\Contracts\SettingDefinition;
+use Larena\Setting\Contracts\SettingSection;
 use Larena\Setting\Enums\SettingLevel;
 use Larena\Setting\Runtime\SettingDefinitionRegistry;
 
@@ -16,6 +17,9 @@ use Larena\Setting\Runtime\SettingDefinitionRegistry;
  *
  * An area's value is a content@1 list of blocks; Property checks it against Layout's block components. It is not a field
  * of the settings form: it has its own editor (hidden here). Registered only where Setting is installed.
+ *
+ * They are in the section «Оформление» (SettingSection::APPEARANCE) with the site's colour and font: the template and
+ * the common parts are the site's look (owner remarks to 1.7.55 §4, «Разделы по умолчанию»).
  */
 final class LayoutSettingDefinitions
 {
@@ -43,10 +47,10 @@ final class LayoutSettingDefinitions
             'value' => $template['key'],
             'label' => $word !== null ? (string) $word($template['label'], $locale) : $template['label'],
         ], $templates->all()));
-        $definitions = [new SettingDefinition(self::TEMPLATE, 'larena/layout', 'larena-layout::settings.template', 'layout', 'choice', 'site',
+        $definitions = [new SettingDefinition(self::TEMPLATE, 'larena/layout', 'larena-layout::settings.template', SettingSection::APPEARANCE, 'choice', 'site',
             SiteTemplateCatalog::DEFAULT, right: self::WRITE, order: 10, optionsSource: self::OPTIONS, levels: $levels, lockable: true, visitorVisible: true, zone: 'page')];
         foreach (SiteTemplateCatalog::AREAS as $position => $area) {
-            $definitions[] = new SettingDefinition(self::area($area), 'larena/layout', 'larena-layout::settings.areas.'.$area, 'layout', 'content', 'site',
+            $definitions[] = new SettingDefinition(self::area($area), 'larena/layout', 'larena-layout::settings.areas.'.$area, SettingSection::APPEARANCE, 'content', 'site',
                 null, right: self::WRITE, order: 20 + $position * 10, hidden: true, levels: $levels, lockable: true, localized: true, visitorVisible: true,
                 zone: self::ZONES[$area]);
         }

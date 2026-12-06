@@ -14,7 +14,9 @@ use Larena\Layout\Runtime\PageAssemblyDescriptorNormalizer;
 use Larena\Layout\Runtime\PageContentBlockValidator;
 use Larena\Layout\Runtime\PageDescriptorComponentRegistry;
 use Larena\Layout\Runtime\StorageListPageBlocks;
+use Larena\Layout\Appearance\SiteAppearance;
 use Larena\Layout\SiteTemplate\DocumentationPreset;
+use Larena\Layout\SiteTemplate\LayoutSettingDefinitions;
 use Larena\Layout\SiteTemplate\SiteTemplateCatalog;
 use Larena\Property\Contracts\PropertyConstraintValidator;
 use Larena\Property\Runtime\PropertyTypeRegistry;
@@ -233,5 +235,15 @@ $states = [$state('раздел', [$text('section')]), $state('новость', 
 assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'раздел') === ['blocks' => [$text('section')], 'template' => null]);
 assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'новость') === ['blocks' => [], 'template' => 'larena-sidebar']);
 assert(\Larena\Layout\Runtime\PageContentStates::of($states, 'год') === null);
+
+// The template, its areas and the site's colour and font are in one section, «Оформление» (owner remarks to 1.7.55 §4).
+$sectioned = new Larena\Setting\Runtime\SettingDefinitionRegistry();
+LayoutSettingDefinitions::register($sectioned, $templates);
+SiteAppearance::register($sectioned, LayoutSettingDefinitions::WRITE);
+$layoutKeys = array_map(static fn ($definition): string => $definition->key, $sectioned->all());
+assert(in_array(LayoutSettingDefinitions::TEMPLATE, $layoutKeys, true) && in_array(LayoutSettingDefinitions::area('header'), $layoutKeys, true));
+foreach ($sectioned->all() as $definition) {
+    assert($definition->section === Larena\Setting\Contracts\SettingSection::APPEARANCE, $definition->key);
+}
 
 echo "PageContentBlocksTest passed.\n";
