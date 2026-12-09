@@ -48,6 +48,10 @@ final class FileSize
     /** The last part of an address, decoded, without its query and fragment. */
     public static function nameFromAddress(string $href): string
     {
+        // A data: or blob: address has no name in it: its last «/» falls inside the content.
+        if (preg_match('/^['.Js::WHITE_SPACE.']*(?:data|blob):/iu', $href) === 1) {
+            return '';
+        }
         $path = (string) preg_split('/[?#]/', $href)[0];
         $parts = explode('/', $path);
         $tail = (string) end($parts);

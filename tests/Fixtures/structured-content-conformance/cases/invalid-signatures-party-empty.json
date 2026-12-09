@@ -1,0 +1,45 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "invalid-signatures-party-empty",
+  "summary": "A party says something: an empty one is refused.",
+  "covers": [
+    "content.signatures"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "parties": [
+                  {}
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": false,
+    "html": "",
+    "diagnostics": [
+      {
+        "code": "schema_min_properties",
+        "path": "$.root.slots.default[0].data.parties[0]"
+      }
+    ],
+    "assets": []
+  }
+}

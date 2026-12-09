@@ -1,4 +1,4 @@
-# Structured content: conformance kit 1.0.0
+# Structured content: conformance kit 2.0.0
 
 Page content in the SIMAI Framework is a Composition Document
 (`simai.composition.document`, schema version 1) with the profile
@@ -146,6 +146,20 @@ The cases pin each of these; the summaries here say where to look.
   An inline node of an unknown type, an unknown atom name, an undeclared prop
   or an atom inside a link makes the Document invalid (`schema_one_of`): it is
   never drawn, and never silently dropped.
+- **Badge icon-only** (3.0.0): the badge atom's boolean that shows its icon
+  alone is `icon-only` (owner decision C134: the word compact means density
+  only); `compact` is its dated alias until 2027-01-01, accepted and drawn as
+  `icon-only`, and `icon-only` written beside it wins
+  (`inline-atom-badge-compact-alias`).
+- **Extension keys** (2.2.0): a key a known inline entry (text run, break,
+  link, atom) does not define is extension data when its name is lowercase
+  letters, digits, `_ . :`, starts with a letter, is not `on*`, not one of
+  the model's own names (`type value marks href children name props`) and
+  not a forbidden one (`style`, `class`, `html`, `script`, ...). It is valid
+  and never drawn. Any other such key makes the Document invalid
+  (`schema_one_of`, plus `executable_or_secret_field_forbidden` for a
+  forbidden name). The published schema says the same with
+  `patternProperties`.
 - **Addresses**: a link, an image source and a file address are relative
   (`/`, `./`, `../`), a fragment, or `http:`, `https:`, `mailto:` or `tel:`;
   `//host` and a backslash path are not relative. Anything else is
@@ -163,8 +177,44 @@ The cases pin each of these; the summaries here say where to look.
   then one space and the unit word: `B KB MB GB` in English, `Б КБ МБ ГБ` in
   Russian, the English words in any other language. Its icon follows the
   media type (the cases list each family).
+- **The form field** (3.1.0, inline model 1.4.0) `{type: field, ref, value?,
+  label?, marks?}` draws a `span` with `data-sf-field` (its ref): a filled one
+  its value inside its marks; one without a value its label, else the blank
+  `________`, with `data-sf-field-missing` and the class
+  `color-on-surface-variant`. It never stands inside a link; its extension
+  keys draw nothing.
+- **`content.page-break`** (3.1.0) draws an empty, hidden mark
+  `<div data-sf-page-break aria-hidden="true" hidden>`: it acts only in the
+  paged outputs. **`content.document`** page settings and **`content.table`**
+  widths draw nothing on the screen (no style attribute).
+- **`content.signatures`** (3.1.0) draws its title, then a grid of one column
+  (two from `md`) with one party each: role, the signature and seal pictures
+  (`img` with `height="64"`, `data-sf-signature-signature` or
+  `data-sf-signature-seal`), name, position and date. A media reference with
+  no address keeps its place as an empty `span role="img"` with
+  `data-sf-media-unresolved` and render reports `media_unresolved`.
 - **`content.outlet`** draws the page Document in its place; an invalid page
   draws nothing there and its diagnostics come under `$.content`.
+- **No inline style** (2.0.0): a renderer writes no `style` attribute. A
+  `content.table` column aligned `center` or `end` carries the text-align
+  utility class `text-center` or `text-end` on each of its cells; `start`, the
+  default, carries nothing. A `style` key anywhere in a Document is
+  `executable_or_secret_field_forbidden`, beside any other diagnostic of the
+  same place. The comparison rule still reads a `style` attribute (rule 5),
+  so a renderer that writes one is caught, not excused.
+- **Profiles** (2.0.0): an unknown `profile` is one `profile_unknown` at
+  `$.profile`; no node then reports `type_profile_unsupported`.
+
+## Editions
+
+| Kit | Change |
+|:---|:---|
+| 1.0.0 | first edition |
+| 2.1.0 | 2026-11-10: content.foreign and the converters |
+| 2.2.0 | 2026-11-11: extension keys on known inline entries (`inline-extension-keys`, four refusals); `inline-break-shape` now uses a break whose marks are not a list, since a break with an extension key is valid |
+| 3.0.0 | 2026-11-16: the badge atom's `icon-only`, `compact` its dated alias drawn as `icon-only` (C134; inline model 1.3.0, content.heading 1.4.0, content.paragraph 1.5.0, content.figure 1.3.0, content.list-item, content.table, content.alert, content.details and content.step 1.2.0). The expectation of `inline-atom-badge` changed (it writes `icon-only`), hence a major; new `inline-atom-badge-compact-alias` |
+| 3.1.0 | 2026-12-04: composition contract edition 1.1, additive: the form field (inline model 1.4.0: `inline-field-filled`, `inline-field-missing-label`, `inline-field-missing-blank`, `inline-field-marked`), `content.page-break`, `content.signatures` (`signatures`, `signatures-minimal`, `signatures-media-reference`), `content.table` widths (`table-widths`), `content.document` page settings (`document-page`, `document-page-landscape`), eleven refusals (among them `invalid-table-widths-count` and `invalid-signatures-party-empty`), and the Markdown export `export-document-1-1`. Type versions: content.heading 1.5.0, content.paragraph 1.6.0, content.figure 1.4.0, content.document 1.1.0, content.card 1.2.0, content.table, content.list-item, content.alert, content.details and content.step 1.3.0, content.page-break and content.signatures 1.0.0. No expectation of an earlier case changed |
+| 2.0.0 | 2026-11-10: table alignment by class (`content.table` 1.0.1), `style` a forbidden key, one diagnostic for an unknown profile. Existing expectations changed (`table-align`, `table-align-short`, `invalid-profile`, `invalid-node-field`), hence a major |
 
 ## Keeping the kit current
 

@@ -562,6 +562,28 @@ final class RichTextSubset
      */
     private static function tidyLeaves(array $leaves): array
     {
+        // The steps run again until a pass changes nothing: dropping a space or an empty run makes new neighbours,
+        // and the stored value is the fixed point at once (the Framework's rule since 2026-11-11).
+        $current = $leaves;
+        $key = null;
+        for ($pass = 0; $pass < 64; $pass++) {
+            $current = self::tidyLeavesOnce($current);
+            $next = serialize(array_map(static fn (RichTextLeaf $item): array => [$item->kind, $item->value, $item->strong, $item->em, $item->href], $current));
+            if ($next === $key) {
+                break;
+            }
+            $key = $next;
+        }
+
+        return $current;
+    }
+
+    /**
+     * @param list<RichTextLeaf> $leaves
+     * @return list<RichTextLeaf>
+     */
+    private static function tidyLeavesOnce(array $leaves): array
+    {
         $out = [];
         foreach ($leaves as $item) {
             if ($item->kind === 'text' && $item->value === '') {
@@ -590,21 +612,27 @@ final class RichTextSubset
             }
         }
         $kept = array_values(array_filter($out, static fn (RichTextLeaf $item): bool => $item->kind === 'br' || $item->value !== ''));
-        while ($kept !== [] && $kept[0]->kind === 'br') {
-            array_shift($kept);
-        }
-        while ($kept !== [] && $kept[count($kept) - 1]->kind === 'br') {
-            array_pop($kept);
-        }
+        // Edge breaks and edge white space go together, until neither is left: a run of only white space at an edge
+        // hid the break behind it.
         $ws = Js::WHITE_SPACE;
-        if ($kept !== [] && $kept[0]->kind === 'text') {
-            $kept[0]->value = (string) preg_replace('/^['.$ws.']+/u', '', $kept[0]->value);
+        $length = -1;
+        while ($length !== count($kept)) {
+            $length = count($kept);
+            while ($kept !== [] && $kept[0]->kind === 'br') {
+                array_shift($kept);
+            }
+            while ($kept !== [] && $kept[count($kept) - 1]->kind === 'br') {
+                array_pop($kept);
+            }
+            if ($kept !== [] && $kept[0]->kind === 'text') {
+                $kept[0]->value = (string) preg_replace('/^['.$ws.']+/u', '', $kept[0]->value);
+            }
+            $end = $kept === [] ? null : $kept[count($kept) - 1];
+            if ($end?->kind === 'text') {
+                $end->value = (string) preg_replace('/['.$ws.']+$/uD', '', $end->value);
+            }
+            $kept = array_values(array_filter($kept, static fn (RichTextLeaf $item): bool => $item->kind === 'br' || $item->value !== ''));
         }
-        $end = $kept === [] ? null : $kept[count($kept) - 1];
-        if ($end?->kind === 'text') {
-            $end->value = (string) preg_replace('/['.$ws.']+$/uD', '', $end->value);
-        }
-        $kept = array_values(array_filter($kept, static fn (RichTextLeaf $item): bool => $item->kind === 'br' || $item->value !== ''));
         // A link of nothing but spaces is not a link.
         $groups = [];
         foreach ($kept as $item) {

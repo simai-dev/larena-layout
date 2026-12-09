@@ -1,0 +1,42 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "signatures-minimal",
+  "summary": "One party with a role alone.",
+  "covers": [
+    "content.signatures"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "parties": [
+                  {
+                    "role": "Party"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div class=\"flex flex-col gap-2\" data-sf-signatures=\"\" data-sf-composition-id=\"sg\"><div class=\"grid grid-col-1 md:grid-col-2 gap-3\"><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-5\">Party</div></div></div></div></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

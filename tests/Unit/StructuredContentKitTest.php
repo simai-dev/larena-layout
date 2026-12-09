@@ -36,6 +36,18 @@ function runStructuredContentKitTest(): void
     foreach ($pin['derived'] as $relative => $entry) {
         assert(hash_file('sha256', $package.'/'.$relative) === $entry['sha256'], $relative.' is the pinned derivation');
     }
+    // Where the Framework delivery is at hand (SIMAI_UI_ROOT, <bundle>/ui): for the pinned ui release the two contract
+    // files are the delivery's own; another release is said, not failed, since the copies move with the Renderer.
+    $delivery = getenv('SIMAI_UI_ROOT');
+    if (is_string($delivery) && is_dir($delivery.'/distr/core/contracts')) {
+        if (str_starts_with(basename(dirname($delivery)), $pin['delivery']['ui_release'].'-')) {
+            foreach ($pin['derived'] as $relative => $entry) {
+                assert(hash_file('sha256', $delivery.'/distr/core/contracts/'.basename($relative)) === $entry['sha256'], $relative.' is the delivery file');
+            }
+        } else {
+            echo 'StructuredContentKitTest: the delivery at SIMAI_UI_ROOT is not '.$pin['delivery']['ui_release'].'; the type manifests and the kit here are of that release.'."\n";
+        }
+    }
     $manifest = json_decode((string) file_get_contents($kit.'/manifest.json'), true, 64, JSON_THROW_ON_ERROR);
     assert($manifest['version'] === $pin['kit_version']);
     assert(count($manifest['cases']) === $manifest['counts']['cases']);
