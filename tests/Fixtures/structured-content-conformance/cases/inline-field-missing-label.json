@@ -1,0 +1,48 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "inline-field-missing-label",
+  "summary": "A form field without a value draws its label, marked missing.",
+  "covers": [
+    "inline"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "p",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "INN "
+                  },
+                  {
+                    "type": "field",
+                    "ref": "customer.inn",
+                    "label": "INN"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><p data-sf-composition-id=\"p\">INN <span class=\"color-on-surface-variant\" data-sf-field=\"customer.inn\" data-sf-field-missing=\"\">INN</span></p></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

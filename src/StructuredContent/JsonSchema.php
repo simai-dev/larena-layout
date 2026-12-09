@@ -6,7 +6,7 @@ namespace Larena\Layout\StructuredContent;
 
 /**
  * The JSON Schema subset type manifests are written in (oneOf, const, enum, type, string and number bounds, items,
- * required, additionalProperties: false, properties), read as the SIMAI Framework's validator reads it, with its
+ * required, minProperties, additionalProperties: false, patternProperties, properties), read as the SIMAI Framework's validator reads it, with its
  * diagnostic codes. A schema is the manifest's decoded array; a value is a JSON value decoded as objects.
  */
 final class JsonSchema
@@ -74,7 +74,7 @@ final class JsonSchema
             if (isset($schema['maxLength']) && $length > $schema['maxLength']) {
                 $push('schema_max_length', $path, 'String is too long');
             }
-            if (isset($schema['pattern']) && preg_match('~'.str_replace('~', '\~', $schema['pattern']).'~uD', $value) !== 1) {
+            if (isset($schema['pattern']) && preg_match(self::pattern($schema['pattern']), $value) !== 1) {
                 $push('schema_pattern', $path, 'String has an invalid format');
             }
         }
@@ -105,16 +105,38 @@ final class JsonSchema
         }
         if (Js::isObject($value)) {
             $entries = Js::entries($value);
+            if (isset($schema['minProperties']) && count($entries) < $schema['minProperties']) {
+                $push('schema_min_properties', $path, 'Object has too few fields');
+            }
             foreach (is_array($schema['required'] ?? null) ? $schema['required'] : [] as $key) {
                 if (! array_key_exists($key, $entries)) {
                     $push('schema_required', $path.'.'.$key, 'Required field '.$key.' is missing');
                 }
             }
             $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+            // patternProperties: a key matching a pattern is declared by it (the inline model's extension keys).
+            $patterns = is_array($schema['patternProperties'] ?? null) ? $schema['patternProperties'] : [];
+            $matches = static fn (string|int $pattern, string $key): bool => preg_match('~'.str_replace('~', '\~', (string) $pattern).'~uD', $key) === 1;
             if (($schema['additionalProperties'] ?? null) === false) {
                 foreach (array_keys($entries) as $key) {
-                    if (! array_key_exists((string) $key, $properties)) {
+                    $key = (string) $key;
+                    if (array_key_exists($key, $properties)) {
+                        continue;
+                    }
+                    $declared = false;
+                    foreach (array_keys($patterns) as $pattern) {
+                        $declared = $declared || $matches($pattern, $key);
+                    }
+                    if (! $declared) {
                         $push('schema_additional_property', $path.'.'.$key, 'Field '.$key.' is not allowed');
+                    }
+                }
+            }
+            foreach ($patterns as $pattern => $childSchema) {
+                foreach ($entries as $key => $entry) {
+                    $key = (string) $key;
+                    if (! array_key_exists($key, $properties) && $matches($pattern, $key)) {
+                        self::validate($entry, is_array($childSchema) ? $childSchema : null, $path.'.'.$key, $diagnostics);
                     }
                 }
             }
@@ -124,5 +146,14 @@ final class JsonSchema
                 }
             }
         }
+    }
+
+    /**
+     * A schema's pattern (a JavaScript regular expression, as the Framework's manifests write it) as PCRE reads it:
+     * JavaScript's \uXXXX is PCRE's \x{XXXX}.
+     */
+    private static function pattern(string $pattern): string
+    {
+        return '~'.str_replace('~', '\~', (string) preg_replace('/\\\\u([0-9a-fA-F]{4})/', '\\x{$1}', $pattern)).'~uD';
     }
 }

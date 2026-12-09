@@ -1,0 +1,211 @@
+{
+  "schema": "simai.composition.structured-content-conformance-markdown-export",
+  "schema_version": 1,
+  "id": "export-document-1-1",
+  "summary": "Contract edition 1.1 in Markdown: a filled field is its value (not_expressible), a missing one its label or a blank (field_missing); the page settings, the table widths and the page break have no place; signatures become paragraphs and pictures.",
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "data": {
+          "page": {
+            "size": "A4"
+          }
+        },
+        "slots": {
+          "default": [
+            {
+              "id": "a",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Customer: "
+                  },
+                  {
+                    "type": "field",
+                    "ref": "customer.name",
+                    "value": "Romashka LLC",
+                    "marks": [
+                      "strong"
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": ", INN "
+                  },
+                  {
+                    "type": "field",
+                    "ref": "customer.inn",
+                    "label": "INN"
+                  },
+                  {
+                    "type": "text",
+                    "value": ", date "
+                  },
+                  {
+                    "type": "field",
+                    "ref": "signed.date"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "t",
+              "type": "content.table",
+              "props": {
+                "widths": [
+                  70,
+                  30
+                ]
+              },
+              "data": {
+                "rows": [
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Item"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "text",
+                        "value": "Sum"
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      {
+                        "type": "text",
+                        "value": "Work"
+                      }
+                    ],
+                    [
+                      {
+                        "type": "field",
+                        "ref": "total",
+                        "value": "100"
+                      }
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "pb",
+              "type": "content.page-break"
+            },
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "title": [
+                  {
+                    "type": "text",
+                    "value": "Signatures"
+                  }
+                ],
+                "parties": [
+                  {
+                    "role": "Supplier",
+                    "name": [
+                      {
+                        "type": "text",
+                        "value": "A. Ivanov"
+                      }
+                    ],
+                    "signature": {
+                      "src": "/sign/a.png",
+                      "alt": "Signature"
+                    },
+                    "seal": {
+                      "src": "media:seal-1",
+                      "alt": "Seal"
+                    }
+                  },
+                  {
+                    "role": "Customer",
+                    "name": [
+                      {
+                        "type": "field",
+                        "ref": "customer.signer"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "markdown": "Customer: **Romashka LLC**, INN INN, date \\_\\_\\_\\_\\_\\_\\_\\_\n\n| Item | Sum |\n| --- | --- |\n| Work | 100 |\n\nSignatures\n\n**Supplier**\\\nA. Ivanov\n\n![Signature](/sign/a.png)\n\n![Seal](media:seal-1)\n\n**Customer**\\\n\\_\\_\\_\\_\\_\\_\\_\\_\n",
+    "losses": [
+      {
+        "code": "media_unresolved",
+        "path": "$.root.slots.default[3].data.parties[0].seal.src",
+        "what": "media reference media:seal-1: no media option resolves it; written as the reference"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$",
+        "what": "block ids"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.data.page",
+        "what": "document page"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.slots.default[0].data.content[1]",
+        "what": "form field customer.name: written as its value"
+      },
+      {
+        "code": "field_missing",
+        "path": "$.root.slots.default[0].data.content[3]",
+        "what": "form field customer.inn is not filled: written as its label"
+      },
+      {
+        "code": "field_missing",
+        "path": "$.root.slots.default[0].data.content[5]",
+        "what": "form field signed.date is not filled: written as a blank"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.slots.default[1].props.widths",
+        "what": "table widths"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.slots.default[1].data.rows[1][1][0]",
+        "what": "form field total: written as its value"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.slots.default[2]",
+        "what": "page break"
+      },
+      {
+        "code": "not_expressible",
+        "path": "$.root.slots.default[3]",
+        "what": "signatures: written as paragraphs and pictures, one party after another"
+      },
+      {
+        "code": "field_missing",
+        "path": "$.root.slots.default[3].data.parties[1][2]",
+        "what": "form field customer.signer is not filled: written as a blank"
+      }
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "document-page-landscape",
+  "summary": "Every page size and both orientations are valid; margins may be left out.",
+  "covers": [
+    "content.document"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "p0",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "A3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p1",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "A5"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p2",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Letter"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "p3",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Legal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "data": {
+          "page": {
+            "size": "Letter",
+            "orientation": "landscape"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><p data-sf-composition-id=\"p0\">A3</p><p data-sf-composition-id=\"p1\">A5</p><p data-sf-composition-id=\"p2\">Letter</p><p data-sf-composition-id=\"p3\">Legal</p></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

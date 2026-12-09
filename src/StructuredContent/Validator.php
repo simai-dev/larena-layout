@@ -12,8 +12,14 @@ use stdClass;
  * region rules and the content rules (links, item parents, one outlet). Diagnostics are {code, path, message}; the
  * kit compares code and path.
  *
- * Not read here: the routing of a ui-layout `layout.scope` (ports and routes between endpoints). Structured content
- * has no scope; a ui-layout Document that declares routes is checked by the Framework, not by this validator.
+ * A layout parameter may hold a value per screen ({xs: 1, md: 2}): each value is checked on its own. A picture's
+ * source and a file's address may be a media reference (media:<id>, the Document port's form): it is no address,
+ * and it is valid here; the renderer asks the host for the address.
+ *
+ * Not read here: the routing of a ui-layout `layout.scope` (ports and routes between endpoints), the data a block
+ * declares (no built-in type declares any), and a slot's catalogue groups (no built-in slot names any). Structured
+ * content has no scope; a ui-layout Document that declares routes is checked by the Framework, not by this
+ * validator.
  */
 final class Validator
 {
@@ -30,10 +36,16 @@ final class Validator
     private const FORBIDDEN_KEYS = [
         'html', 'innerhtml', 'script', 'javascript', 'php', 'eval', 'function',
         'expression', 'query', 'sql', 'graphql', 'class', 'classname', 'rootclass',
-        'cssclass', 'secret', 'password', 'token', 'cookie', 'authorization', 'request',
+        'cssclass', 'style', 'secret', 'password', 'token', 'cookie', 'authorization', 'request',
     ];
 
     private const SAFE_SCHEMES = ['http:', 'https:', 'mailto:', 'tel:'];
+
+    // A media reference: an opaque media:<id> a host keeps itself, never an address.
+    private const MEDIA_REFERENCE = '/^media:[^\s<>"\'`\\\\]{1,2042}$/uD';
+
+    /** The pictures of a party of content.signatures. */
+    public const SIGNATURE_PICTURES = ['signature', 'seal'];
 
     // The one extension the Framework itself reads (routing.mjs ENDPOINT_EXTENSION).
     private const SUPPORTED_EXTENSIONS = ['simai.composition:endpoint'];
@@ -55,6 +67,8 @@ final class Validator
     private array $ids = [];
 
     private int $nodeCount = 0;
+
+    private bool $knownProfile = true;
 
     private function __construct(private readonly TypeRegistry $registry)
     {
@@ -79,6 +93,12 @@ final class Validator
         }
 
         return in_array(Url::protocol($value), self::SAFE_SCHEMES, true);
+    }
+
+    /** Whether a value is a media reference (media:<id>): what a host stores in a picture's src or a file's href. */
+    public static function isMediaReference(mixed $value): bool
+    {
+        return is_string($value) && preg_match(str_replace('\\s', Js::WHITE_SPACE, self::MEDIA_REFERENCE), $value) === 1;
     }
 
     private function push(string $code, string $path, string $message): void
@@ -110,7 +130,8 @@ final class Validator
         if (! is_string($id) || preg_match(self::ID, $id) !== 1) {
             $this->push('document_id_invalid', '$.id', 'Document id is invalid');
         }
-        if (! in_array(Js::get($document, 'profile'), self::PROFILES, true)) {
+        $this->knownProfile = in_array(Js::get($document, 'profile'), self::PROFILES, true);
+        if (! $this->knownProfile) {
             $this->push('profile_unknown', '$.profile', 'Profile is not supported');
         }
         if (Js::has($document, 'locale')) {
@@ -233,13 +254,14 @@ final class Validator
 
             return;
         }
-        if (! in_array($profile, $manifest['profiles'], true)) {
+        // An unknown profile is one diagnostic ($.profile): no type lists it.
+        if ($this->knownProfile && ! in_array($profile, $manifest['profiles'], true)) {
             $this->push('type_profile_unsupported', $path.'.type', $type.' does not support '.Js::string($profile));
         }
         $data = Js::get($node, 'data');
         $props = Js::get($node, 'props');
         JsonSchema::validate(self::truthy($data) ? $data : new stdClass(), $manifest['data_schema'] ?? null, $path.'.data', $this->diagnostics);
-        JsonSchema::validate(self::truthy($props) ? $props : new stdClass(), $manifest['props_schema'] ?? null, $path.'.props', $this->diagnostics);
+        $this->props(self::truthy($props) ? $props : new stdClass(), is_array($manifest['props_schema'] ?? null) ? $manifest['props_schema'] : null, $path.'.props');
         if (Js::has($node, 'presentation')) {
             $this->presentation(Js::get($node, 'presentation'), $manifest, $path.'.presentation');
         }
@@ -295,6 +317,45 @@ final class Validator
                 $this->push('slot_required', $path.'.slots.'.$slotName, 'Slot '.$slotName.' is required');
             }
         }
+    }
+
+    /**
+     * A node's props against its type's schema. A responsive property held per screen is checked value by value and
+     * left out of the closed schema's reading; its keys are breakpoint names only.
+     *
+     * @param array<string, mixed>|null $schema
+     */
+    private function props(mixed $props, ?array $schema, string $path): void
+    {
+        $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : null;
+        if (! Js::isObject($props) || $schema === null || $properties === null) {
+            JsonSchema::validate($props, $schema, $path, $this->diagnostics);
+
+            return;
+        }
+        $given = Js::entries($props);
+        $flat = $given;
+        foreach ($properties as $key => $property) {
+            $key = (string) $key;
+            if (! array_key_exists($key, $given) || ! UtilityClasses::responsive($property) || ! Js::isObject($given[$key])) {
+                continue;
+            }
+            if (! UtilityClasses::isBreakpointValue($given[$key])) {
+                $this->push('breakpoint_unknown', $path.'.'.$key, 'A value per screen is keyed by '.implode(', ', UtilityClasses::BREAKPOINTS));
+            } else {
+                foreach (Js::entries($given[$key]) as $breakpoint => $entry) {
+                    JsonSchema::validate($entry, $property, $path.'.'.$key.'.'.$breakpoint, $this->diagnostics);
+                }
+            }
+            unset($flat[$key]);
+        }
+        if (count($flat) !== count($given)) {
+            $schema['properties'] = array_filter($properties, static fn (string|int $key): bool => array_key_exists((string) $key, $flat), ARRAY_FILTER_USE_KEY);
+            $schema['required'] = array_values(array_filter(is_array($schema['required'] ?? null) ? $schema['required'] : [],
+                static fn (mixed $key): bool => array_key_exists((string) $key, $flat) || ! array_key_exists((string) $key, $given)));
+            $props = (object) $flat;
+        }
+        JsonSchema::validate($props, $schema, $path, $this->diagnostics);
     }
 
     /** @param array<string, mixed> $manifest */
@@ -378,11 +439,43 @@ final class Validator
             }
             $type = Js::get($node, 'type');
             $data = Js::get($node, 'data');
-            if (($type === 'content.figure' || $type === 'content.media') && is_string(Js::get($data, 'src')) && ! self::validUrl(Js::get($data, 'src'))) {
+            $address = static fn (mixed $value, bool $media): bool => ! is_string($value) || ($media && self::isMediaReference($value)) || self::validUrl($value);
+            // A media reference is the Document port's own form: valid here, resolved or drawn as a placeholder at
+            // render.
+            if (($type === 'content.figure' || $type === 'content.media') && ! $address(Js::get($data, 'src'), true)) {
                 $this->push('unsafe_url', $path.'.data.src', 'Image source protocol is not allowed');
             }
-            if ($type === 'content.file' && is_string(Js::get($data, 'href')) && ! self::validUrl(Js::get($data, 'href'))) {
+            if ($type === 'element.button' && ! $address(Js::get($data, 'href'), false)) {
+                $this->push('unsafe_url', $path.'.data.href', 'Link protocol is not allowed');
+            }
+            if ($type === 'form.form' && ! $address(Js::get($data, 'action'), false)) {
+                $this->push('unsafe_url', $path.'.data.action', 'Form address protocol is not allowed');
+            }
+            if ($type === 'content.card' && ! $address(Js::get($data, 'action_href'), false)) {
+                $this->push('unsafe_url', $path.'.data.action_href', 'Link protocol is not allowed');
+            }
+            if ($type === 'content.file' && ! $address(Js::get($data, 'href'), true)) {
                 $this->push('unsafe_url', $path.'.data.href', 'File address protocol is not allowed');
+            }
+            // Table widths: one weight per column, the column count being the longest row's.
+            $widths = Js::get(Js::get($node, 'props'), 'widths');
+            $rows = Js::get($data, 'rows');
+            if ($type === 'content.table' && is_array($widths) && is_array($rows)) {
+                $columns = max([0, ...array_map(static fn (mixed $row): int => is_array($row) ? count($row) : 0, array_values($rows))]);
+                if (count($widths) !== $columns) {
+                    $this->push('table_widths_count', $path.'.props.widths', 'A table of '.$columns.' columns takes '.$columns.' widths, one per column');
+                }
+            }
+            // A signature or a seal is a picture: an address by the URL rule or a media reference; never bytes.
+            $parties = Js::get($data, 'parties');
+            if ($type === 'content.signatures' && is_array($parties)) {
+                foreach ($parties as $index => $party) {
+                    foreach (self::SIGNATURE_PICTURES as $key) {
+                        if (! $address(Js::get(Js::get($party, $key), 'src'), true)) {
+                            $this->push('unsafe_url', $path.'.data.parties['.$index.'].'.$key.'.src', 'Image source protocol is not allowed');
+                        }
+                    }
+                }
             }
             $parent = $this->registry->itemParent($type);
             if ($parent !== null && $parentType !== $parent) {
@@ -431,6 +524,18 @@ final class Validator
                 return $at('summary');
             case 'content.figure':
                 return $at('caption');
+            case 'content.signatures':
+                $fields = $at('title');
+                $parties = Js::get($data, 'parties');
+                foreach (is_array($parties) ? $parties : [] as $index => $party) {
+                    foreach (['name', 'position', 'date'] as $key) {
+                        if (is_array(Js::get($party, $key))) {
+                            $fields[] = [Js::get($party, $key), $path.'.data.parties['.$index.'].'.$key];
+                        }
+                    }
+                }
+
+                return $fields;
             case 'content.table':
                 $fields = $at('caption');
                 $rows = Js::get($data, 'rows');

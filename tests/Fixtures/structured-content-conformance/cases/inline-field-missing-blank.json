@@ -1,0 +1,47 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "inline-field-missing-blank",
+  "summary": "A form field without a value or a label draws a blank line, marked missing.",
+  "covers": [
+    "inline"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "p",
+              "type": "content.paragraph",
+              "data": {
+                "content": [
+                  {
+                    "type": "text",
+                    "value": "Date: "
+                  },
+                  {
+                    "type": "field",
+                    "ref": "signed.date"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><p data-sf-composition-id=\"p\">Date: <span class=\"color-on-surface-variant\" data-sf-field=\"signed.date\" data-sf-field-missing=\"\">________</span></p></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "invalid-document-page-size",
+  "summary": "A page size from the list.",
+  "covers": [
+    "content.document"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "x",
+              "type": "content.paragraph",
+              "data": {
+                "content": []
+              }
+            }
+          ]
+        },
+        "data": {
+          "page": {
+            "size": "B5"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": false,
+    "html": "",
+    "diagnostics": [
+      {
+        "code": "schema_enum",
+        "path": "$.root.data.page.size"
+      }
+    ],
+    "assets": []
+  }
+}

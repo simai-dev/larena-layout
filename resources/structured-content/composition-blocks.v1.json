@@ -1,0 +1,2316 @@
+{
+  "catalogue": {
+    "also_in": {
+      "content.divider": [
+        "text"
+      ],
+      "element.button": [
+        "text"
+      ]
+    },
+    "builtin": {
+      "content.alert": "text",
+      "content.card": "elements",
+      "content.code": "text",
+      "content.details": "text",
+      "content.diagram": "media",
+      "content.divider": "elements",
+      "content.document": null,
+      "content.figure": "media",
+      "content.file": "media",
+      "content.foreign": null,
+      "content.grid": "layout",
+      "content.heading": "text",
+      "content.html": "media",
+      "content.list": "text",
+      "content.list-item": null,
+      "content.math": "text",
+      "content.media": "media",
+      "content.outlet": null,
+      "content.page-break": null,
+      "content.paragraph": "text",
+      "content.quote": "text",
+      "content.signatures": null,
+      "content.step": null,
+      "content.steps": "text",
+      "content.tab": null,
+      "content.table": "data",
+      "content.tabs": "text",
+      "element.badge": "elements",
+      "element.button": "elements",
+      "element.button-icon": "elements",
+      "element.icon": "elements",
+      "form.button-submit": "forms",
+      "form.checkbox": "forms",
+      "form.form": "forms",
+      "form.input": "forms",
+      "form.select": "forms",
+      "form.switch": "forms",
+      "form.textarea": "forms",
+      "layout.area": "layout",
+      "layout.columns": "layout",
+      "layout.container": "layout",
+      "layout.grid": "layout",
+      "layout.page": null,
+      "layout.region": null,
+      "layout.regions": null,
+      "layout.scope": null,
+      "layout.section": "layout",
+      "layout.spacer": "layout"
+    },
+    "group_aliases": {
+      "structure": {
+        "group": "layout",
+        "until": "2027-01-01"
+      }
+    },
+    "group_table": {
+      "data": {
+        "icon": "dataset",
+        "label_key": "sf.composition.catalogue.group.data"
+      },
+      "elements": {
+        "icon": "interests",
+        "label_key": "sf.composition.catalogue.group.elements"
+      },
+      "forms": {
+        "icon": "edit_square",
+        "label_key": "sf.composition.catalogue.group.forms"
+      },
+      "layout": {
+        "icon": "view_quilt",
+        "label_key": "sf.composition.catalogue.group.layout"
+      },
+      "marketing": {
+        "icon": "campaign",
+        "label_key": "sf.composition.catalogue.group.marketing"
+      },
+      "media": {
+        "icon": "image",
+        "label_key": "sf.composition.catalogue.group.media"
+      },
+      "page-parts": {
+        "icon": "web",
+        "label_key": "sf.composition.catalogue.group.page_parts"
+      },
+      "text": {
+        "icon": "notes",
+        "label_key": "sf.composition.catalogue.group.text"
+      }
+    },
+    "groups": [
+      "text",
+      "media",
+      "elements",
+      "layout",
+      "page-parts",
+      "marketing",
+      "data",
+      "forms"
+    ],
+    "icons": {
+      "content.alert": "info",
+      "content.card": "crop_portrait",
+      "content.code": "code",
+      "content.details": "expand_circle_down",
+      "content.diagram": "schema",
+      "content.divider": "horizontal_rule",
+      "content.figure": "image",
+      "content.file": "download",
+      "content.grid": "grid_view",
+      "content.heading": "title",
+      "content.html": "html",
+      "content.list": "format_list_bulleted",
+      "content.math": "function",
+      "content.media": "art_track",
+      "content.paragraph": "notes",
+      "content.quote": "format_quote",
+      "content.steps": "format_list_numbered",
+      "content.table": "table",
+      "content.tabs": "tab",
+      "element.badge": "label",
+      "element.button": "smart_button",
+      "element.button-icon": "add_circle",
+      "element.icon": "star",
+      "form.button-submit": "send",
+      "form.checkbox": "check_box",
+      "form.form": "contact_mail",
+      "form.input": "input",
+      "form.select": "arrow_drop_down_circle",
+      "form.switch": "toggle_on",
+      "form.textarea": "notes",
+      "layout.area": "edit_note",
+      "layout.columns": "view_column",
+      "layout.container": "width_normal",
+      "layout.grid": "grid_on",
+      "layout.section": "crop_landscape",
+      "layout.spacer": "height"
+    },
+    "tabs": [
+      "text",
+      "blocks"
+    ],
+    "variant_extension": "simai.composition:variant"
+  },
+  "composed": {
+    "extension": "simai.composition:composed",
+    "renderer": "composed",
+    "text_path": "<node id>/<field>"
+  },
+  "data": {
+    "extension": "simai.composition:data",
+    "runtime_owner": "section",
+    "shapes": {
+      "cards": {
+        "list": "items",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "badge": {
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "date": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "id": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "image": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "alt": {
+                        "maxLength": 1000,
+                        "type": "string"
+                      },
+                      "src": {
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "src"
+                    ],
+                    "type": "object"
+                  },
+                  "text": {
+                    "maxLength": 5000,
+                    "type": "string"
+                  },
+                  "title": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "type": "object"
+              },
+              "maxItems": 500,
+              "type": "array"
+            },
+            "page": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "pages": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "per_page": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "total": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "items"
+          ],
+          "type": "object"
+        },
+        "summary": "A list of records for cards, with the page it is when the host pages it."
+      },
+      "gallery": {
+        "list": "items",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "alt": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "caption": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "src": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "src"
+                ],
+                "type": "object"
+              },
+              "maxItems": 500,
+              "type": "array"
+            }
+          },
+          "required": [
+            "items"
+          ],
+          "type": "object"
+        },
+        "summary": "Pictures with their captions."
+      },
+      "item": {
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "badge": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "date": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "id": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "image": {
+              "additionalProperties": false,
+              "properties": {
+                "alt": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "src": {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "src"
+              ],
+              "type": "object"
+            },
+            "text": {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "url": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "type": "object"
+        },
+        "summary": "One record: a title, and optionally a text, an address, a picture, a date and a badge."
+      },
+      "menu": {
+        "list": "items",
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "children": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "label": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "maxLength": 2048,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "url"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  },
+                  "label": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "url": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "maxItems": 200,
+              "type": "array"
+            }
+          },
+          "required": [
+            "items"
+          ],
+          "type": "object"
+        },
+        "summary": "Links of a menu, one level of children under each."
+      },
+      "pagination": {
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "page": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "pages": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "per_page": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "total": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "page",
+            "pages"
+          ],
+          "type": "object"
+        },
+        "summary": "Where a paged list is: the page, how many there are, and the total. A runtime state a list publishes."
+      },
+      "section_title": {
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "subtitle": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "type": "object"
+        },
+        "summary": "The title of a section and a line under it."
+      }
+    },
+    "source_port": {
+      "requests": {
+        "fields": {
+          "input": [
+            "source"
+          ],
+          "summary": "Which fields a source has: [{key, label, type?}]."
+        },
+        "preview": {
+          "input": [
+            "binding",
+            "settings",
+            "shape"
+          ],
+          "summary": "Data for a binding to show in the editor, in the binding's shape (demo data when the source is not reachable)."
+        },
+        "sources": {
+          "input": [
+            "shape"
+          ],
+          "summary": "Which sources give this shape: [{id, label, shapes, presets?}]."
+        }
+      },
+      "schema": "simai.composition.source-port",
+      "schema_version": 1
+    },
+    "states": [
+      "loading",
+      "empty",
+      "error",
+      "ready",
+      "preview"
+    ]
+  },
+  "elements": {
+    "sf-badge": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "default": "",
+            "enum": [
+              "",
+              "running",
+              "waiting",
+              "done",
+              "stopped",
+              "failed",
+              "paused",
+              "queued"
+            ],
+            "type": "string"
+          },
+          "appearance": {
+            "default": "tonal",
+            "enum": [
+              "main",
+              "tonal",
+              "outline"
+            ],
+            "type": "string"
+          },
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "hue": {
+            "default": "",
+            "enum": [
+              "",
+              "red",
+              "orange",
+              "amber",
+              "yellow",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "sky",
+              "blue",
+              "indigo",
+              "violet",
+              "purple",
+              "pink",
+              "brown",
+              "gray"
+            ],
+            "type": "string"
+          },
+          "icon": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-end": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-only": {
+            "default": false,
+            "type": "boolean"
+          },
+          "icon-position": {
+            "default": "start",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
+          "icon-start": {
+            "default": "",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "enum": [
+              "",
+              "1/2",
+              "1",
+              "2",
+              "text"
+            ],
+            "type": "string"
+          },
+          "scheme": {
+            "default": "neutral",
+            "enum": [
+              "neutral",
+              "primary",
+              "secondary",
+              "tertiary",
+              "on-surface"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1/3",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "default": "",
+            "enum": [
+              "",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "type": "string"
+          },
+          "tight": {
+            "default": false,
+            "type": "boolean"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          },
+          "value-label": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.badge",
+      "version": "1.9.0"
+    },
+    "sf-button": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "default": "default",
+            "enum": [
+              "default",
+              "tonal",
+              "outline",
+              "ghost",
+              "plain"
+            ],
+            "type": "string"
+          },
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "expanded": {
+            "default": false,
+            "type": "boolean"
+          },
+          "form": {
+            "default": "",
+            "type": "string"
+          },
+          "full-width": {
+            "default": false,
+            "type": "boolean"
+          },
+          "height": {
+            "default": "default",
+            "enum": [
+              "low",
+              "default",
+              "high",
+              "highest"
+            ],
+            "type": "string"
+          },
+          "href": {
+            "default": "",
+            "type": "string"
+          },
+          "icon": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-end": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-position": {
+            "default": "start",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
+          "icon-start": {
+            "default": "",
+            "type": "string"
+          },
+          "loading": {
+            "default": false,
+            "type": "boolean"
+          },
+          "max-width": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "native-type": {
+            "default": "button",
+            "enum": [
+              "button",
+              "submit",
+              "reset"
+            ],
+            "type": "string"
+          },
+          "overflow": {
+            "default": "wrap",
+            "enum": [
+              "wrap",
+              "truncate"
+            ],
+            "type": "string"
+          },
+          "pressed": {
+            "default": false,
+            "type": "boolean"
+          },
+          "radius": {
+            "default": "",
+            "enum": [
+              "",
+              "default",
+              "square",
+              "rounded"
+            ],
+            "type": "string"
+          },
+          "rel": {
+            "default": "",
+            "type": "string"
+          },
+          "scheme": {
+            "default": "primary",
+            "enum": [
+              "primary",
+              "on-surface",
+              "on-surface-variant"
+            ],
+            "type": "string"
+          },
+          "segment": {
+            "default": "",
+            "enum": [
+              "",
+              "start",
+              "middle",
+              "end"
+            ],
+            "type": "string"
+          },
+          "shortcut": {
+            "default": "",
+            "type": "string"
+          },
+          "shortcut-listen": {
+            "default": false,
+            "type": "boolean"
+          },
+          "shrink": {
+            "default": "none",
+            "enum": [
+              "none",
+              "icon"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "spacing": {
+            "default": "normal",
+            "enum": [
+              "compact",
+              "normal",
+              "comfortable",
+              "spacious"
+            ],
+            "type": "string"
+          },
+          "split": {
+            "default": false,
+            "type": "boolean"
+          },
+          "status": {
+            "default": "",
+            "enum": [
+              "",
+              "danger"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "type": "string"
+          },
+          "text-position": {
+            "default": "center",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "justify"
+            ],
+            "type": "string"
+          },
+          "text-pressed": {
+            "default": "",
+            "type": "string"
+          },
+          "theme-cycle": {
+            "default": "",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.button",
+      "version": "1.18.3"
+    },
+    "sf-button-icon": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "default": "default",
+            "enum": [
+              "default",
+              "tonal",
+              "outline",
+              "ghost",
+              "plain",
+              "toggle"
+            ],
+            "type": "string"
+          },
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "badge-cap": {
+            "default": 99,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "badge-count": {
+            "default": "",
+            "type": "string"
+          },
+          "badge-dot": {
+            "default": false,
+            "type": "boolean"
+          },
+          "badge-label": {
+            "default": "",
+            "type": "string"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "download": {
+            "default": "",
+            "type": "string"
+          },
+          "filled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "height": {
+            "default": "default",
+            "enum": [
+              "low",
+              "default",
+              "high",
+              "highest"
+            ],
+            "type": "string"
+          },
+          "href": {
+            "default": "",
+            "type": "string"
+          },
+          "icon": {
+            "default": "add",
+            "type": "string"
+          },
+          "kind": {
+            "default": "icon",
+            "enum": [
+              "icon",
+              "close"
+            ],
+            "type": "string"
+          },
+          "label-pressed": {
+            "default": "",
+            "type": "string"
+          },
+          "loading": {
+            "default": false,
+            "type": "boolean"
+          },
+          "native-type": {
+            "default": "button",
+            "enum": [
+              "button",
+              "submit",
+              "reset"
+            ],
+            "type": "string"
+          },
+          "pressed": {
+            "default": false,
+            "type": "boolean"
+          },
+          "radius": {
+            "default": "",
+            "enum": [
+              "",
+              "default",
+              "square",
+              "rounded"
+            ],
+            "type": "string"
+          },
+          "rel": {
+            "default": "",
+            "type": "string"
+          },
+          "scheme": {
+            "default": "primary",
+            "enum": [
+              "primary",
+              "on-surface",
+              "on-surface-variant"
+            ],
+            "type": "string"
+          },
+          "segment": {
+            "default": "",
+            "enum": [
+              "",
+              "start",
+              "middle",
+              "end"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "spacing": {
+            "default": "normal",
+            "enum": [
+              "compact",
+              "normal",
+              "comfortable",
+              "spacious"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "default": "",
+            "enum": [
+              "",
+              "danger"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "type": "string"
+          },
+          "theme-cycle": {
+            "default": "",
+            "type": "string"
+          },
+          "tooltip": {
+            "default": "",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.button-icon",
+      "version": "1.14.3"
+    },
+    "sf-checkbox": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "checked": {
+            "default": false,
+            "type": "boolean"
+          },
+          "controls": {
+            "default": "",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "type": "string"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error-message": {
+            "default": "",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "type": "string"
+          },
+          "indeterminate": {
+            "default": false,
+            "type": "boolean"
+          },
+          "invalid": {
+            "default": false,
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "position": {
+            "default": "start",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "default": "on",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.checkbox",
+      "version": "1.6.2"
+    },
+    "sf-divider": {
+      "component": "component.content-divider",
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "orientation": {
+            "default": "horizontal",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "class"
+    },
+    "sf-dropdown": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "columns": {
+            "default": 6,
+            "type": "number"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error-message": {
+            "default": "",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "type": "string"
+          },
+          "hint": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-text": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-value": {
+            "default": "",
+            "type": "string"
+          },
+          "invalid": {
+            "default": false,
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "layout": {
+            "default": "list",
+            "enum": [
+              "list",
+              "grid"
+            ],
+            "type": "string"
+          },
+          "list-width": {
+            "default": "field",
+            "enum": [
+              "field",
+              "list",
+              "trigger"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "select",
+            "enum": [
+              "tag",
+              "select"
+            ],
+            "type": "string"
+          },
+          "multiple": {
+            "default": false,
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "options": {
+            "type": "string"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "portal": {
+            "default": true,
+            "type": "boolean"
+          },
+          "required": {
+            "default": false,
+            "type": "boolean"
+          },
+          "reset-label": {
+            "default": "",
+            "type": "string"
+          },
+          "search": {
+            "default": true,
+            "type": "boolean"
+          },
+          "search-placeholder": {
+            "type": "string"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          },
+          "width": {
+            "default": "",
+            "enum": [
+              "",
+              "short",
+              "medium",
+              "long"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.dropdown",
+      "version": "1.25.3"
+    },
+    "sf-icon": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "badge-cap": {
+            "default": 99,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "badge-count": {
+            "default": "",
+            "type": "string"
+          },
+          "badge-dot": {
+            "default": false,
+            "type": "boolean"
+          },
+          "badge-label": {
+            "default": "",
+            "type": "string"
+          },
+          "filled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "grade": {
+            "default": 0,
+            "maximum": 200,
+            "minimum": -50,
+            "type": "integer"
+          },
+          "icon": {
+            "default": "",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "mirror": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "optical-size": {
+            "default": 24,
+            "maximum": 48,
+            "minimum": 20,
+            "type": "number"
+          },
+          "size": {
+            "default": "",
+            "enum": [
+              "",
+              "1/4",
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "",
+            "enum": [
+              "",
+              "outlined"
+            ],
+            "type": "string"
+          },
+          "weight": {
+            "default": 400,
+            "maximum": 700,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.icon",
+      "version": "1.4.5"
+    },
+    "sf-input": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "default": "bordered",
+            "enum": [
+              "bordered",
+              "filled",
+              "hidden",
+              "plain"
+            ],
+            "type": "string"
+          },
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "autocomplete": {
+            "default": "",
+            "type": "string"
+          },
+          "clearable": {
+            "default": false,
+            "type": "boolean"
+          },
+          "counter": {
+            "default": false,
+            "type": "boolean"
+          },
+          "default-value": {
+            "default": "",
+            "type": "string"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error-message": {
+            "default": "",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "type": "string"
+          },
+          "hint": {
+            "default": "",
+            "type": "string"
+          },
+          "hint-icon": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-start": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-text": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-value": {
+            "default": "",
+            "type": "string"
+          },
+          "input-type": {
+            "default": "text",
+            "enum": [
+              "text",
+              "email",
+              "password",
+              "search",
+              "tel",
+              "url",
+              "number"
+            ],
+            "type": "string"
+          },
+          "inputmode": {
+            "default": "",
+            "enum": [
+              "",
+              "none",
+              "text",
+              "tel",
+              "url",
+              "email",
+              "numeric",
+              "decimal",
+              "search"
+            ],
+            "type": "string"
+          },
+          "invalid": {
+            "default": false,
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "mask": {
+            "default": false,
+            "type": "boolean"
+          },
+          "mask-lazy": {
+            "default": "",
+            "type": "string"
+          },
+          "mask-options": {
+            "default": "",
+            "type": "string"
+          },
+          "mask-pattern": {
+            "default": "",
+            "type": "string"
+          },
+          "mask-placeholder-char": {
+            "default": "",
+            "type": "string"
+          },
+          "max": {
+            "default": "",
+            "type": "string"
+          },
+          "maxlength": {
+            "default": "",
+            "type": "string"
+          },
+          "min": {
+            "default": "",
+            "type": "string"
+          },
+          "minlength": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "type": "string"
+          },
+          "placeholder": {
+            "default": "",
+            "type": "string"
+          },
+          "radius": {
+            "default": "",
+            "enum": [
+              "",
+              "default",
+              "square",
+              "rounded"
+            ],
+            "type": "string"
+          },
+          "readonly": {
+            "default": false,
+            "type": "boolean"
+          },
+          "required": {
+            "default": false,
+            "type": "boolean"
+          },
+          "reset-label": {
+            "default": "",
+            "type": "string"
+          },
+          "shortcut": {
+            "default": "",
+            "type": "string"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "step": {
+            "default": "",
+            "type": "string"
+          },
+          "text-end": {
+            "default": "",
+            "type": "string"
+          },
+          "text-start": {
+            "default": "",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          },
+          "width": {
+            "default": "",
+            "enum": [
+              "",
+              "short",
+              "medium",
+              "long"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.input",
+      "version": "1.17.1"
+    },
+    "sf-input-textarea": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "appearance": {
+            "default": "bordered",
+            "enum": [
+              "bordered",
+              "filled",
+              "flush"
+            ],
+            "type": "string"
+          },
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "aria-labelledby": {
+            "default": "",
+            "type": "string"
+          },
+          "auto-grow": {
+            "default": true,
+            "type": "boolean"
+          },
+          "autocomplete": {
+            "default": "",
+            "type": "string"
+          },
+          "counter": {
+            "default": false,
+            "type": "boolean"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error-message": {
+            "default": "",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "type": "string"
+          },
+          "hint": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-text": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-value": {
+            "default": "",
+            "type": "string"
+          },
+          "inputmode": {
+            "default": "",
+            "enum": [
+              "",
+              "none",
+              "text",
+              "tel",
+              "url",
+              "email",
+              "numeric",
+              "decimal",
+              "search"
+            ],
+            "type": "string"
+          },
+          "invalid": {
+            "default": false,
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "mask": {
+            "default": false,
+            "type": "boolean"
+          },
+          "mask-options": {
+            "default": "",
+            "type": "string"
+          },
+          "mask-pattern": {
+            "default": "",
+            "type": "string"
+          },
+          "max-rows": {
+            "default": 10,
+            "type": "number"
+          },
+          "maxlength": {
+            "type": "number"
+          },
+          "min-rows": {
+            "default": 3,
+            "type": "number"
+          },
+          "minlength": {
+            "type": "number"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "placeholder": {
+            "default": "",
+            "type": "string"
+          },
+          "readonly": {
+            "default": false,
+            "type": "boolean"
+          },
+          "required": {
+            "default": false,
+            "type": "boolean"
+          },
+          "reset-label": {
+            "default": "",
+            "type": "string"
+          },
+          "resize": {
+            "default": false,
+            "type": "boolean"
+          },
+          "rows": {
+            "default": 3,
+            "type": "number"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/3",
+              "1/2",
+              "1",
+              "2",
+              "3"
+            ],
+            "type": "string"
+          },
+          "spell-check": {
+            "default": true,
+            "type": "boolean"
+          },
+          "text": {
+            "default": "plain",
+            "enum": [
+              "plain",
+              "code"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "type": "string"
+          },
+          "width": {
+            "default": "",
+            "enum": [
+              "",
+              "short",
+              "medium",
+              "long"
+            ],
+            "type": "string"
+          },
+          "wrap": {
+            "default": "soft",
+            "enum": [
+              "soft",
+              "hard"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.input-textarea",
+      "version": "1.14.0"
+    },
+    "sf-switch": {
+      "inputs": {
+        "additionalProperties": false,
+        "properties": {
+          "aria-label": {
+            "default": "",
+            "type": "string"
+          },
+          "checked": {
+            "default": false,
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "type": "string"
+          },
+          "disabled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "error-message": {
+            "default": "",
+            "type": "string"
+          },
+          "help": {
+            "default": "",
+            "type": "string"
+          },
+          "icon": {
+            "default": "",
+            "type": "string"
+          },
+          "icon-on": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-text": {
+            "default": "",
+            "type": "string"
+          },
+          "inherited-value": {
+            "default": "",
+            "type": "string"
+          },
+          "invalid": {
+            "default": false,
+            "type": "boolean"
+          },
+          "label": {
+            "default": "",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "type": "string"
+          },
+          "position": {
+            "default": "start",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "type": "string"
+          },
+          "reset-label": {
+            "default": "",
+            "type": "string"
+          },
+          "short": {
+            "default": false,
+            "type": "boolean"
+          },
+          "size": {
+            "default": "1",
+            "enum": [
+              "1/2",
+              "1",
+              "2"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "default": "on",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "custom-element",
+      "manifest": "smart.switch",
+      "version": "1.10.3"
+    }
+  },
+  "parameter_sets": {
+    "defaults_field": "parameter_defaults",
+    "field": "parameter_sets",
+    "part_attribute": "data-sf-composition-part",
+    "sets": {
+      "alignment": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.align"
+            ],
+            "choices": [
+              "start",
+              "center",
+              "end"
+            ],
+            "constraints": {
+              "max_length": 32,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.set_alignment.align_help",
+            "key": "align",
+            "label_key": "sf.composition.set_alignment.align",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "align",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [],
+        "properties": {
+          "align": {
+            "enum": [
+              "start",
+              "center",
+              "end"
+            ],
+            "type": "string",
+            "x-simai-utility": {
+              "class": "text-{value}",
+              "responsive": true
+            }
+          }
+        },
+        "summary": "How the block's text lines up, per screen.",
+        "version": "1.0.0"
+      },
+      "background": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.background"
+            ],
+            "choices": [
+              "surface",
+              "container",
+              "primary",
+              "secondary",
+              "tertiary",
+              "accent"
+            ],
+            "constraints": {
+              "max_length": 32,
+              "min_length": 1
+            },
+            "group": "basic",
+            "help_key": "sf.composition.set_background.background_help",
+            "key": "background",
+            "label_key": "sf.composition.set_background.background",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "background",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [],
+        "properties": {
+          "background": {
+            "enum": [
+              "surface",
+              "container",
+              "primary",
+              "secondary",
+              "tertiary",
+              "accent"
+            ],
+            "type": "string",
+            "x-simai-utility": {
+              "values": {
+                "accent": "bg-primary color-on-primary",
+                "container": "bg-surface-container",
+                "primary": "bg-primary-container",
+                "secondary": "bg-secondary-container",
+                "surface": "bg-surface",
+                "tertiary": "bg-tertiary-container"
+              }
+            }
+          }
+        },
+        "summary": "The block's fill: a surface or container colour role.",
+        "version": "1.1.0"
+      },
+      "breakout": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.breakout"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "basic",
+            "help_key": "sf.composition.set_breakout.breakout_help",
+            "key": "breakout",
+            "label_key": "sf.composition.set_breakout.breakout",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "target": "breakout",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [],
+        "properties": {
+          "breakout": {
+            "default": false,
+            "type": "boolean",
+            "x-simai-utility": {
+              "values": {
+                "false": "",
+                "true": "container-breakout"
+              }
+            }
+          }
+        },
+        "summary": "The block leaves its container and spans the page's width (container-breakout).",
+        "version": "1.0.0"
+      },
+      "grid": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.columns"
+            ],
+            "constraints": {
+              "max": 12,
+              "min": 1
+            },
+            "default": 1,
+            "group": "basic",
+            "help_key": "sf.composition.set_grid.columns_help",
+            "key": "columns",
+            "label_key": "sf.composition.set_grid.columns",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "target": "columns",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.gap"
+            ],
+            "constraints": {
+              "max": 8,
+              "min": 0
+            },
+            "default": 4,
+            "group": "basic",
+            "help_key": "sf.composition.set_grid.gap_help",
+            "key": "gap",
+            "label_key": "sf.composition.set_grid.gap",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "target": "gap",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [
+          "content"
+        ],
+        "properties": {
+          "columns": {
+            "default": 1,
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer",
+            "x-simai-utility": {
+              "class": "grid grid-col-{value}",
+              "part": "content",
+              "responsive": true
+            }
+          },
+          "gap": {
+            "maximum": 8,
+            "minimum": 0,
+            "type": "integer",
+            "x-simai-utility": {
+              "class": "gap-{value}",
+              "part": "content",
+              "responsive": true
+            }
+          }
+        },
+        "summary": "The block's children in columns, with a gap, per screen.",
+        "version": "1.0.0"
+      },
+      "spacing": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.padding_y"
+            ],
+            "constraints": {
+              "max": 8,
+              "min": 0
+            },
+            "group": "basic",
+            "help_key": "sf.composition.set_spacing.padding_y_help",
+            "key": "padding_y",
+            "label_key": "sf.composition.set_spacing.padding_y",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "target": "padding_y",
+            "visibility": "visible"
+          },
+          {
+            "capability_hints": [
+              "composition.props.padding_x"
+            ],
+            "constraints": {
+              "max": 8,
+              "min": 0
+            },
+            "group": "basic",
+            "help_key": "sf.composition.set_spacing.padding_x_help",
+            "key": "padding_x",
+            "label_key": "sf.composition.set_spacing.padding_x",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "integer",
+              "version": 1
+            },
+            "target": "padding_x",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [],
+        "properties": {
+          "padding_x": {
+            "maximum": 8,
+            "minimum": 0,
+            "type": "integer",
+            "x-simai-utility": {
+              "class": "p-x-{value}",
+              "responsive": true
+            }
+          },
+          "padding_y": {
+            "maximum": 8,
+            "minimum": 0,
+            "type": "integer",
+            "x-simai-utility": {
+              "class": "p-y-{value}",
+              "responsive": true
+            }
+          }
+        },
+        "summary": "Space inside the block, above and below, and at the sides, per screen.",
+        "version": "1.0.0"
+      },
+      "visibility": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.hidden"
+            ],
+            "constraints": {},
+            "default": false,
+            "group": "basic",
+            "help_key": "sf.composition.set_visibility.hidden_help",
+            "key": "hidden",
+            "label_key": "sf.composition.set_visibility.hidden",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "boolean",
+              "version": 1
+            },
+            "target": "hidden",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [],
+        "properties": {
+          "hidden": {
+            "default": false,
+            "type": "boolean",
+            "x-simai-utility": {
+              "responsive": true,
+              "values": {
+                "false": "block",
+                "true": "hidden"
+              }
+            }
+          }
+        },
+        "summary": "The block is hidden on the screens where it is set.",
+        "version": "1.0.0"
+      },
+      "width": {
+        "fields": [
+          {
+            "capability_hints": [
+              "composition.props.width"
+            ],
+            "choices": [
+              "narrow",
+              "normal",
+              "wide",
+              "full"
+            ],
+            "constraints": {
+              "max_length": 32,
+              "min_length": 1
+            },
+            "default": "full",
+            "group": "basic",
+            "help_key": "sf.composition.set_width.width_help",
+            "key": "width",
+            "label_key": "sf.composition.set_width.width",
+            "owner": "simai/framework",
+            "permission_hints": [
+              "composition.node.update"
+            ],
+            "plane": "props",
+            "property": {
+              "type": "string",
+              "version": 2
+            },
+            "target": "width",
+            "visibility": "visible"
+          }
+        ],
+        "parts": [
+          "frame",
+          "content"
+        ],
+        "properties": {
+          "width": {
+            "default": "full",
+            "enum": [
+              "narrow",
+              "normal",
+              "wide",
+              "full"
+            ],
+            "type": "string",
+            "x-simai-utility": [
+              {
+                "values": {
+                  "wide": "max-container-7"
+                }
+              },
+              {
+                "part": "frame",
+                "values": {
+                  "narrow": "container m-inline-auto",
+                  "normal": "container m-inline-auto",
+                  "wide": "container m-inline-auto"
+                }
+              },
+              {
+                "part": "content",
+                "values": {
+                  "narrow": "max-w-prose m-inline-auto"
+                }
+              }
+            ]
+          }
+        },
+        "summary": "How wide the block's content stands: a text measure, the page container, a wider container or the full width.",
+        "version": "1.0.0"
+      }
+    }
+  },
+  "schema": "simai.composition.blocks",
+  "schema_version": 1,
+  "utilities": {
+    "breakpoints": [
+      "xs",
+      "sm",
+      "md",
+      "lg",
+      "xl",
+      "xxl"
+    ],
+    "keyword": "x-simai-utility",
+    "modifiers_extension": "simai.composition:modifiers"
+  }
+}

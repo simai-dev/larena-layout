@@ -1,0 +1,97 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "signatures",
+  "summary": "Signatures and seals: a title, then a column per party with its role, the signature and seal pictures, name, position and date; a field stands in the name.",
+  "covers": [
+    "content.signatures"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "title": [
+                  {
+                    "type": "text",
+                    "value": "Signatures of the parties"
+                  }
+                ],
+                "parties": [
+                  {
+                    "role": "Supplier",
+                    "name": [
+                      {
+                        "type": "text",
+                        "value": "A. Ivanov"
+                      }
+                    ],
+                    "position": [
+                      {
+                        "type": "text",
+                        "value": "Director"
+                      }
+                    ],
+                    "date": [
+                      {
+                        "type": "text",
+                        "value": "04.12.2026"
+                      }
+                    ],
+                    "signature": {
+                      "src": "/sign/a.png",
+                      "alt": "Signature of A. Ivanov"
+                    },
+                    "seal": {
+                      "src": "/sign/seal.png",
+                      "alt": "Seal"
+                    }
+                  },
+                  {
+                    "role": "Customer",
+                    "name": [
+                      {
+                        "type": "field",
+                        "ref": "customer.signer",
+                        "label": "Full name"
+                      }
+                    ],
+                    "position": [
+                      {
+                        "type": "field",
+                        "ref": "customer.position"
+                      }
+                    ],
+                    "date": [
+                      {
+                        "type": "field",
+                        "ref": "signed.date",
+                        "value": "04.12.2026"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div class=\"flex flex-col gap-2\" data-sf-signatures=\"\" data-sf-composition-id=\"sg\"><div class=\"weight-5\">Signatures of the parties</div><div class=\"grid grid-col-1 md:grid-col-2 gap-3\"><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-5\">Supplier</div><div class=\"flex gap-2 items-cross-center\"><img src=\"/sign/a.png\" alt=\"Signature of A. Ivanov\" height=\"64\" loading=\"lazy\" decoding=\"async\" data-sf-signature-signature=\"\"><img src=\"/sign/seal.png\" alt=\"Seal\" height=\"64\" loading=\"lazy\" decoding=\"async\" data-sf-signature-seal=\"\"></div><div>A. Ivanov</div><div class=\"color-on-surface-variant\">Director</div><div class=\"color-on-surface-variant\">04.12.2026</div></div><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-5\">Customer</div><div><span class=\"color-on-surface-variant\" data-sf-field=\"customer.signer\" data-sf-field-missing=\"\">Full name</span></div><div class=\"color-on-surface-variant\"><span class=\"color-on-surface-variant\" data-sf-field=\"customer.position\" data-sf-field-missing=\"\">________</span></div><div class=\"color-on-surface-variant\"><span data-sf-field=\"signed.date\">04.12.2026</span></div></div></div></div></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

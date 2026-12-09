@@ -1,0 +1,43 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "invalid-page-break-props",
+  "summary": "A page break has no props.",
+  "covers": [
+    "content.page-break"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "pb",
+              "type": "content.page-break",
+              "props": {
+                "before": true
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": false,
+    "html": "",
+    "diagnostics": [
+      {
+        "code": "schema_additional_property",
+        "path": "$.root.slots.default[0].props.before"
+      }
+    ],
+    "assets": []
+  }
+}

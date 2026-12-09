@@ -1,0 +1,35 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "page-break",
+  "summary": "A page break draws an empty, hidden mark: it acts only in the paged outputs.",
+  "covers": [
+    "content.page-break"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "pb",
+              "type": "content.page-break"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div data-sf-page-break=\"\" aria-hidden=\"true\" hidden data-sf-composition-id=\"pb\"></div></article>",
+    "diagnostics": [],
+    "assets": []
+  }
+}

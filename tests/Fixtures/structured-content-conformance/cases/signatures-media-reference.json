@@ -1,0 +1,51 @@
+{
+  "schema": "simai.composition.structured-content-conformance-case",
+  "schema_version": 1,
+  "id": "signatures-media-reference",
+  "summary": "A signature given as a media reference: without the host's address its place stays, marked unresolved, and render reports media_unresolved.",
+  "covers": [
+    "content.signatures"
+  ],
+  "input": {
+    "document": {
+      "schema": "simai.composition.document",
+      "schema_version": 1,
+      "id": "page",
+      "profile": "structured-content",
+      "root": {
+        "id": "root",
+        "type": "content.document",
+        "slots": {
+          "default": [
+            {
+              "id": "sg",
+              "type": "content.signatures",
+              "data": {
+                "parties": [
+                  {
+                    "role": "Supplier",
+                    "signature": {
+                      "src": "media:sign-1",
+                      "alt": "Signature"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expect": {
+    "valid": true,
+    "html": "<article data-sf-composition-id=\"root\"><div class=\"flex flex-col gap-2\" data-sf-signatures=\"\" data-sf-composition-id=\"sg\"><div class=\"grid grid-col-1 md:grid-col-2 gap-3\"><div class=\"flex flex-col gap-1 min-w-0\" data-sf-signature-party=\"\"><div class=\"weight-5\">Supplier</div><div class=\"flex gap-2 items-cross-center\"><span role=\"img\" aria-label=\"Signature\" data-sf-signature-signature=\"\" data-sf-media-unresolved=\"media:sign-1\"></span></div></div></div></div></article>",
+    "diagnostics": [
+      {
+        "code": "media_unresolved",
+        "path": "node:sg.data.parties[0].signature.src"
+      }
+    ],
+    "assets": []
+  }
+}
