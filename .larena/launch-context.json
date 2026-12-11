@@ -512,7 +512,17 @@
     "tests/Fixtures/structured-content-conformance/markdown/inline-forms.json",
     "tests/Fixtures/structured-content-conformance/markdown/inline-forms.md",
     "tests/Unit/DocumentHtmlTest.php",
-    "tests/Unit/EditorPageRendererTest.php"
+    "tests/Unit/EditorPageRendererTest.php",
+    "src/Blocks/BlockRegistry.php",
+    "src/Blocks/ContractSchema.php",
+    "src/Blocks/ServerBlock.php",
+    "src/Contracts/BlockServerRenderer.php",
+    "resources/structured-content/composition-type-manifest.v1.schema.json",
+    "tests/Unit/ProgramBlocksTest.php",
+    "tests/Fixtures/program-blocks/shop.yaml",
+    "tests/Fixtures/program-blocks/broken.yaml",
+    "tests/Fixtures/program-blocks/unreadable.yaml",
+    "docs/developer/program-blocks.md"
   ],
   "forbidden_files": [
     "config/*",

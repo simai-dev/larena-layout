@@ -35,6 +35,7 @@ $tests = [
     __DIR__ . '/../tests/Unit/StructuredContentConformanceTest.php',
     __DIR__ . '/../tests/Unit/DocumentHtmlTest.php',
     __DIR__ . '/../tests/Unit/EditorPageRendererTest.php',
+    __DIR__ . '/../tests/Unit/ProgramBlocksTest.php',
     __DIR__ . '/../tests/Integration/PageDescriptorPersistenceTest.php',
     __DIR__ . '/../tests/Integration/LayoutArtifactPersistenceTest.php',
     __DIR__ . '/../tests/Integration/FrameworkRecipeSnapshotPersistenceTest.php',

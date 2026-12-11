@@ -14,7 +14,8 @@
     "php": "^8.3",
     "illuminate/database": "^13.0",
     "illuminate/support": "^13.0",
-    "larena/core": "dev-main"
+    "larena/core": "dev-main",
+    "symfony/yaml": "^7.4|^8.0"
   },
   "autoload": {
     "psr-4": {

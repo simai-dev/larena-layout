@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Larena\Layout\StructuredContent;
 
+use Larena\Layout\Blocks\BlockRegistry;
+use Larena\Layout\Blocks\ServerBlock;
 use stdClass;
+use Throwable;
 
 /**
  * Draws a SIMAI Framework Composition Document (structured content, and a page of the block editor: layout.* with
@@ -27,11 +30,17 @@ use stdClass;
  * file's name with no link) and media_unresolved is reported; the page is drawn all the same. An address the host
  * gives is held to the Document's URL rule; one that fails it draws nothing and is reported.
  *
- * Built-in registry only. Not drawn here, each reporting renderer_unavailable at node:<id> and drawing nothing: a
+ * Built-in renderers and custom elements only. Not drawn here, each reporting renderer_unavailable at node:<id> and drawing nothing: a
  * registered type (content.diagram, content.math: a host's), the smart element and form types (element.*, form.*:
  * they print smart elements held to the elements' own manifests), and a ui-layout `layout.scope` (its routing is
  * the Framework's). Their assets are still named. A block's own modifiers (classes an author adds) are never
  * printed: the Framework checks each against its utility rules, which a server does not have.
+ *
+ * A custom element type (renderer kind custom-element: a package's program block, Blocks\BlockRegistry) is drawn as
+ * the Framework draws one: its element, the node's props as attributes, its slots inside. Where the block's package
+ * gives a server class (Contracts\BlockServerRenderer), that class draws it instead; its answer must be one element
+ * of the declared tag (else block_render_invalid), a failure refuses the page (block_render_failed), and null is
+ * renderer_unavailable.
  */
 final class Renderer
 {
@@ -81,9 +90,9 @@ final class Renderer
 
     private ?MediaAddresses $media = null;
 
-    public function __construct(?TypeRegistry $registry = null)
+    public function __construct(?TypeRegistry $registry = null, private readonly ?BlockRegistry $blocks = null)
     {
-        $this->registry = $registry ?? TypeRegistry::builtIn();
+        $this->registry = $registry ?? $blocks?->types() ?? TypeRegistry::builtIn();
     }
 
     /**
@@ -98,7 +107,7 @@ final class Renderer
             return new RenderedContent('', [], $validation);
         }
         /** @var stdClass $document */
-        $renderer = new self($this->registry);
+        $renderer = new self($this->registry, $this->blocks);
         $renderer->embedded = $embedded;
         $renderer->media = $media;
         $renderer->locale = is_string(Js::get($document, 'locale')) ? Js::get($document, 'locale') : 'en';
@@ -108,7 +117,7 @@ final class Renderer
             if (Js::get($content, 'profile') !== 'structured-content') {
                 $renderer->diagnostics[] = ['code' => 'outlet_content_invalid', 'path' => '$.content', 'message' => 'The page content must be a structured-content Document'];
             } else {
-                $page = (new self($this->registry))->render($content, embedded: $embedded, media: $media);
+                $page = (new self($this->registry, $this->blocks))->render($content, embedded: $embedded, media: $media);
                 $renderer->outlet = $page->html;
                 $outletAssets = $page->assets;
                 foreach ($page->diagnostics as $entry) {
@@ -216,7 +225,15 @@ final class Renderer
         array_push($this->notices, ...UtilityClasses::ownModifierNotices($node));
         $utilities = array_values(array_unique([...($byPart[''] ?? []), ...UtilityClasses::ofModifiers($node, $manifest)]));
         $name = $manifest['renderer']['name'] ?? null;
-        $html = $unresolved ? $this->unresolvedMedia($node, $slots['default'] ?? '') : (is_string($name) ? $this->builtIn($name, $node, $manifest, $slots, $lists) : null);
+        $html = match (true) {
+            $unresolved => $this->unresolvedMedia($node, $slots['default'] ?? ''),
+            ($manifest['renderer']['kind'] ?? null) === 'custom-element' && is_string($name) => $this->customElement($node, $name, $slots),
+            is_string($name) => $this->builtIn($name, $node, $manifest, $slots, $lists),
+            default => null,
+        };
+        if ($html === false) {
+            return '';
+        }
         if ($html === null) {
             $this->diagnostics[] = ['code' => 'renderer_unavailable', 'path' => $at, 'message' => 'Renderer '.Js::string($name).' is unavailable'];
 
@@ -238,6 +255,50 @@ final class Renderer
         }
 
         return $drawn;
+    }
+
+    /**
+     * A custom element type: the package's server class draws it, else it is drawn as the Framework's renderer draws
+     * a custom element (SF.Composition.render: `<tag key="value">slots</tag>`, every value escaped). False: the block
+     * was refused and said so; null: nothing draws it.
+     *
+     * @param array<string, string> $slots
+     */
+    private function customElement(stdClass $node, string $element, array $slots): string|false|null
+    {
+        $type = Js::string(Js::get($node, 'type'));
+        $at = 'node:'.Js::string(Js::get($node, 'id'));
+        if (($this->blocks?->owner($type)['server'] ?? null) !== null) {
+            $server = $this->blocks?->server($type);
+            if ($server === null) {
+                return null;
+            }
+            $arrays = static fn (mixed $value): array => is_array($decoded = json_decode((string) json_encode($value ?? new stdClass()), true)) ? $decoded : [];
+            try {
+                $html = $server->render(new ServerBlock($type, Js::string(Js::get($node, 'id')), $element, $arrays(Js::get($node, 'data')),
+                    $arrays(Js::get($node, 'props')), $slots, $this->locale, $this->embedded));
+            } catch (Throwable) {
+                $this->diagnostics[] = ['code' => 'block_render_failed', 'path' => $at, 'message' => 'The server drawing of '.$type.' failed'];
+
+                return false;
+            }
+            if ($html === null) {
+                return null;
+            }
+            if (preg_match('~\A<'.preg_quote($element, '~').'(?=[\s>])~', $html) !== 1 || ! str_ends_with($html, '</'.$element.'>')) {
+                $this->diagnostics[] = ['code' => 'block_render_invalid', 'path' => $at, 'message' => $type.' must be drawn as one '.$element.' element'];
+
+                return false;
+            }
+
+            return $html;
+        }
+        $attributes = '';
+        foreach (Js::entries(Js::get($node, 'props')) as $key => $value) {
+            $attributes .= ' '.Js::escapeHtml((string) $key).'="'.Js::escapeHtml($value).'"';
+        }
+
+        return '<'.$element.$attributes.'>'.implode('', $slots).'</'.$element.'>';
     }
 
     /**
