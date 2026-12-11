@@ -12,6 +12,7 @@ use Larena\Layout\Contracts\CompiledPageSnapshotStore;
 use Larena\Layout\Contracts\PageBindingValidator;
 use Larena\Layout\Contracts\PageDescriptorAuthorizationPolicy;
 use Larena\Layout\Contracts\PageDescriptorStore;
+use Larena\Layout\Contracts\StorageListTargets;
 use Larena\Layout\Exceptions\LayoutRejected;
 use Larena\Layout\Persistence\FileCompiledPageSnapshotStore;
 use Larena\Layout\Persistence\PdoCompiledPageSnapshotStore;
@@ -23,6 +24,8 @@ use Larena\Layout\Runtime\PageDescriptorNormalizer;
 use Larena\Property\Contracts\PropertyContentBlockValidator;
 use Larena\Layout\SiteTemplate\LayoutSettingDefinitions;
 use Larena\Layout\SiteTemplate\SiteTemplateCatalog;
+use Larena\Layout\Sources\SourcePort;
+use Larena\Layout\Sources\StorageSource;
 use Larena\Layout\StructuredContent\DocumentHtml;
 use Larena\Layout\StructuredContent\Renderer;
 use Larena\Property\Runtime\PropertyTypeRegistry;
@@ -49,6 +52,9 @@ use Larena\Setting\Runtime\SettingDefinitionRegistry;
  *
  * The page drawer (DocumentHtml) and the Renderer the container gives draw those blocks; a block's server class is
  * made by the container.
+ *
+ * Blocks with data choose their source through the Framework's source port (Sources\SourcePort): the site's storages
+ * where the host says which a page may list (StorageListTargets), read as the page's own lists are.
  */
 final class LayoutServiceProvider extends ServiceProvider
 {
@@ -87,6 +93,13 @@ final class LayoutServiceProvider extends ServiceProvider
         ));
         $this->app->bind(Renderer::class, static fn (Container $app): Renderer => new Renderer(blocks: $app->make(BlockRegistry::class)));
         $this->app->bind(DocumentHtml::class, static fn (Container $app): DocumentHtml => $app->make(BlockRegistry::class)->documents());
+        // The source port of blocks with data: the site's storages wherever the host says which a page may list
+        // (StorageListTargets); other kinds join with add() (afterResolving SourcePort). The host may give the
+        // storage source its record addresses by binding StorageSource itself.
+        $this->app->scoped(SourcePort::class, static fn (Container $app): SourcePort => new SourcePort(
+            $app->make(BlockRegistry::class)->types(),
+            $app->bound(StorageListTargets::class) ? [$app->make(StorageSource::class)] : [],
+        ));
         // A site's template and areas are settings, where Setting is installed.
         if (class_exists(SettingDefinitionRegistry::class)) {
             $this->app->afterResolving(SettingDefinitionRegistry::class, static function (SettingDefinitionRegistry $registry, Container $app): void {

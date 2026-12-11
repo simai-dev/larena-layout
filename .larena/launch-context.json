@@ -525,7 +525,13 @@
     "docs/developer/program-blocks.md",
     "src/Blocks/BlockLibrary.php",
     "tests/Unit/BlockLibraryTest.php",
-    "tests/Fixtures/block-library/library.yaml"
+    "tests/Fixtures/block-library/library.yaml",
+    "src/Contracts/CompositionSource.php",
+    "src/Sources/SourcePort.php",
+    "src/Sources/SourceAnswers.php",
+    "src/Sources/ShapeData.php",
+    "src/Sources/StorageSource.php",
+    "tests/Unit/SourcePortTest.php"
   ],
   "forbidden_files": [
     "config/*",

@@ -1,0 +1,351 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../bootstrap.php';
+
+use Larena\Layout\Contracts\CompositionSource;
+use Larena\Layout\Contracts\PageBindingOwnerResolver;
+use Larena\Layout\Contracts\PageDescriptorAuthorizationPolicy;
+use Larena\Layout\Contracts\StorageListTargets;
+use Larena\Layout\Exceptions\LayoutRejected;
+use Larena\Layout\Persistence\PdoPageDescriptorStore;
+use Larena\Layout\Runtime\PageProjectionResolver;
+use Larena\Layout\Sources\ShapeData;
+use Larena\Layout\Sources\SourceAnswers;
+use Larena\Layout\Sources\SourcePort;
+use Larena\Layout\Sources\StorageSource;
+use Larena\Layout\StructuredContent\TypeRegistry;
+use Larena\Layout\ValueObjects\PageBindingResult;
+
+/** The storages a page may list, per person: the editor lists news and pages, a reader none. */
+final class SourcePortTestTargets implements StorageListTargets
+{
+    public function pageScope(): string
+    {
+        return 'scope:site.main';
+    }
+
+    public function targets(string $actor): array
+    {
+        $field = static fn (string $key, string $type): array => ['key' => $key, 'label' => ucfirst($key), 'type' => $type, 'sortable' => true, 'filterable' => false, 'searchable' => false];
+
+        return $actor !== 'user:editor' ? [] : [
+            ['target' => 'news', 'label' => 'News', 'fields' => [$field('title', 'string'), $field('summary', 'text'), $field('published_at', 'date')]],
+            ['target' => 'site_node@v1', 'label' => 'Site pages', 'fields' => [$field('slug', 'string')]],
+        ];
+    }
+}
+
+/** The host's published lists: the anonymous visitor does not see the second news. */
+final class SourcePortTestLists implements PageBindingOwnerResolver
+{
+    /** @var list<array{binding: array<string, mixed>, actor: string, scope: string}> */
+    private array $calls = [];
+
+    public function count(): int
+    {
+        return count($this->calls);
+    }
+
+    /**
+     * @return array{binding: array<string, mixed>, actor: string, scope: string}
+     * @phpstan-impure
+     */
+    public function call(int $index = -1): array
+    {
+        return $this->calls[$index < 0 ? count($this->calls) + $index : $index];
+    }
+
+    public function resolve(array $binding, string $actor, string $scopeRef): PageBindingResult
+    {
+        $this->calls[] = ['binding' => $binding, 'actor' => $actor, 'scope' => $scopeRef];
+        $records = $binding['target'] === 'news' ? [
+            ['record_id' => 'record-1', 'values' => ['title' => 'First news', 'summary' => 'About the first', 'published_at' => '2026-12-01', 'internal' => 'x']],
+            ['record_id' => 'record-2', 'values' => ['title' => 'Second news', 'summary' => str_repeat('long ', 2000), 'published_at' => '2026-12-02']],
+        ] : [];
+        if ($actor === 'anonymous') {
+            unset($records[1]);
+        }
+        $records = array_slice(array_values($records), 0, (int) $binding['query']['limit']);
+
+        return PageBindingResult::storageList([
+            'target' => $binding['target'], 'locale' => 'en', 'continuation' => null, 'records' => $records,
+            'state' => $binding['target'] === 'broken' ? 'unavailable' : ($records === [] ? 'empty' : 'ready'),
+        ]);
+    }
+}
+
+final class SourcePortTestPolicy implements PageDescriptorAuthorizationPolicy
+{
+    public function assertAllowed(string $actor, string $operation, string $scopeRef): void
+    {
+    }
+}
+
+/** A kind of source that gives too much, fails, or answers data that is not its shape. */
+final class SourcePortTestKind implements CompositionSource
+{
+    public function __construct(private string $mode)
+    {
+    }
+
+    public function owner(): string
+    {
+        return 'test/'.$this->mode;
+    }
+
+    public function owns(string $source): bool
+    {
+        return str_starts_with($source, $this->mode.':');
+    }
+
+    public function sources(string $actor): array
+    {
+        if ($this->mode === 'failing') {
+            throw new RuntimeException('down');
+        }
+
+        $sources = [];
+        for ($index = 0; $index < 250; $index++) {
+            $sources[] = ['id' => $this->mode.':'.$index, 'label' => 'Source '.$index, 'shapes' => ['cards', 'no-such-shape']];
+        }
+        $sources[] = ['id' => $this->mode.':bad', 'label' => '', 'shapes' => ['cards']];
+        $sources[0]['presets'] = [['id' => 'ok', 'shape' => 'cards', 'mapping' => ['title' => 'name']], ['id' => 'bad', 'shape' => 'cards', 'mapping' => ['nope' => 'name']]];
+
+        return $sources;
+    }
+
+    public function fields(string $actor, string $source): array
+    {
+        $fields = [['key' => 'name', 'label' => 'Name', 'type' => 'string'], ['key' => '', 'label' => 'Empty'], ['key' => 'name', 'label' => 'Twice'], ['key' => 'x', 'label' => 'X', 'extra' => 1]];
+        for ($index = 0; $index < 600; $index++) {
+            $fields[] = ['key' => 'f'.$index, 'label' => 'F'.$index];
+        }
+
+        return $fields;
+    }
+
+    public function read(string $actor, string $source, string $shape, array $settings, array $context = []): array
+    {
+        return ['state' => 'ready', 'data' => ['items' => [['title' => '']]]];
+    }
+}
+
+function sourcePortTestReject(callable $call, string $reason): void
+{
+    try {
+        $call();
+    } catch (LayoutRejected $rejected) {
+        assert($rejected->reasonCode === $reason, $rejected->reasonCode);
+
+        return;
+    }
+    throw new AssertionError('expected '.$reason);
+}
+
+/**
+ * The Framework's own checkSourceAnswer and demoData of the delivery (SIMAI_UI_ROOT), run by node: null when there is
+ * no delivery or no node here.
+ *
+ * @param list<array<string, mixed>> $calls
+ * @return list<mixed>|null
+ */
+function sourcePortTestFramework(array $calls): ?array
+{
+    $root = getenv('SIMAI_UI_ROOT');
+    $module = is_string($root) && $root !== '' ? rtrim($root, '/').'/distr/core/js/composition/index.mjs' : '';
+    $node = getenv('SIMAI_NODE_BINARY') ?: trim((string) @shell_exec('command -v node 2>/dev/null'));
+    if ($module === '' || ! is_file($module) || $node === '' || ! is_executable($node)) {
+        return null;
+    }
+    $script = 'const m = await import('.json_encode('file://'.$module).'); let input = ""; for await (const chunk of process.stdin) input += chunk;'
+        .' const out = JSON.parse(input).map((c) => c.demo ? m.demoData(c.demo) : m.checkSourceAnswer(c.request, c.answer, c.shape ? { shape: c.shape } : {}));'
+        .' process.stdout.write(JSON.stringify(out));';
+    $process = proc_open([$node, '--input-type=module', '-e', $script], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    assert(is_resource($process));
+    fwrite($pipes[0], json_encode($calls, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+    fclose($pipes[0]);
+    $out = stream_get_contents($pipes[1]);
+    $err = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    assert(proc_close($process) === 0, 'node: '.$err);
+
+    return json_decode((string) $out, true, 512, JSON_THROW_ON_ERROR);
+}
+
+/** A value with its objects' keys in order, to compare data whatever order its fields were written in. */
+function sourcePortTestCanonical(mixed $value): mixed
+{
+    if (! is_array($value)) {
+        return $value;
+    }
+    $value = array_map('sourcePortTestCanonical', $value);
+    if (! array_is_list($value)) {
+        ksort($value, SORT_STRING);
+    }
+
+    return $value;
+}
+
+function runSourcePortTest(): void
+{
+    $same = static fn (mixed $left, mixed $right): bool => sourcePortTestCanonical($left) === sourcePortTestCanonical($right);
+    $types = TypeRegistry::builtIn();
+    $shapes = $types->dataShapes();
+    $lists = new SourcePortTestLists();
+    $store = new PdoPageDescriptorStore(new PDO('sqlite::memory:'), new SourcePortTestPolicy());
+    $address = static fn (string $target, string $locale, string $record): ?string => $target === 'news' ? '/news/'.$record : null;
+    $port = new SourcePort($types, [new StorageSource(new SourcePortTestTargets(), new PageProjectionResolver($store, $lists, new SourcePortTestPolicy()), $address, $types)]);
+    $news = ['owner' => StorageSource::OWNER, 'ref' => 'storage:news', 'target' => 'items'];
+    $answers = [];
+
+    // sources: the editor's storages, each giving a list and one record; the storage with a title has its preset.
+    $sources = $port->sources('user:editor');
+    assert(array_column($sources, 'id') === ['storage:news', 'storage:site_node@v1'], json_encode($sources));
+    assert($sources[0] === ['id' => 'storage:news', 'label' => 'News', 'shapes' => ['cards', 'item'], 'presets' => [
+        ['id' => 'default', 'shape' => 'cards', 'mapping' => ['title' => 'title', 'text' => 'summary', 'date' => 'published_at']],
+        ['id' => 'default', 'shape' => 'item', 'mapping' => ['title' => 'title', 'text' => 'summary', 'date' => 'published_at']],
+    ]], json_encode($sources[0]));
+    assert(! isset($sources[1]['presets']), 'a storage without a title field has no preset');
+    assert(SourceAnswers::check('sources', $sources, $shapes) === []);
+    $cards = $port->sources('user:editor', 'cards');
+    assert(array_column($cards, 'id') === ['storage:news', 'storage:site_node@v1'] && array_column($cards[0]['presets'], 'shape') === ['cards']);
+    assert($port->sources('user:editor', 'menu') === [], 'a storage gives no menu');
+    assert($port->sources('user:editor', 'no-such-shape') === []);
+    $answers[] = ['request' => 'sources', 'answer' => $sources];
+    $answers[] = ['request' => 'sources', 'answer' => $cards];
+
+    // Rights: a person who may list no storage is offered none, sees no fields and previews no record.
+    assert($port->sources('user:reader') === [], 'another person\'s storage is not among the sources');
+    assert($port->fields('user:reader', 'storage:news') === []);
+    $hidden = $port->preview('user:reader', $news, [], 'cards');
+    assert($hidden === ShapeData::demo($shapes['cards']), json_encode($hidden));
+    assert(! str_contains(json_encode($hidden, JSON_THROW_ON_ERROR), 'news'), 'a forbidden source is never read into a preview');
+    assert($lists->count() === 0, 'the source is not even read');
+
+    // fields: the public fields, {key, label, type}; none for an unknown source or kind.
+    $fields = $port->fields('user:editor', 'storage:news');
+    assert($fields === [['key' => 'title', 'label' => 'Title', 'type' => 'string'], ['key' => 'summary', 'label' => 'Summary', 'type' => 'text'], ['key' => 'published_at', 'label' => 'Published_at', 'type' => 'date']], json_encode($fields));
+    assert(SourceAnswers::check('fields', $fields, $shapes) === []);
+    assert($port->fields('user:editor', 'storage:missing') === [] && $port->fields('user:editor', 'files:x') === []);
+    $answers[] = ['request' => 'fields', 'answer' => $fields];
+
+    // preview: the editor's records in the shape, by the storage's preset, through the page's own list query.
+    $preview = $port->preview('user:editor', $news, ['limit' => 5, 'sort' => [['field' => 'published_at', 'direction' => 'desc']], 'filter' => ['published_at' => ['operator' => 'gte', 'value' => '2026-01-01']]], 'cards');
+    assert(array_column($preview['items'], 'title') === ['First news', 'Second news'], json_encode($preview));
+    assert($same($preview['items'][0], ['id' => 'record-1', 'title' => 'First news', 'text' => 'About the first', 'url' => '/news/record-1', 'date' => '2026-12-01']), json_encode($preview['items'][0]));
+    assert(mb_strlen($preview['items'][1]['text']) === 5000, 'a long text is cut to the shape');
+    assert(SourceAnswers::check('preview', $preview, $shapes, 'cards') === []);
+    $call = $lists->call(0);
+    assert($call['actor'] === 'user:editor' && $call['scope'] === 'scope:site.main' && $call['binding']['kind'] === 'storage_list' && $call['binding']['target'] === 'news');
+    assert($call['binding']['query'] === ['filters' => ['published_at' => ['operator' => 'gte', 'value' => '2026-01-01']], 'limit' => 5, 'search' => null, 'sort' => [['direction' => 'desc', 'field' => 'published_at']]], json_encode($call['binding']['query']));
+    $answers[] = ['request' => 'preview', 'answer' => $preview, 'shape' => 'cards'];
+
+    // One record; a mapping that names a field the person does not see falls back to the record's id.
+    $item = $port->preview('user:editor', $news, ['mapping' => ['title' => 'internal', 'badge' => 'summary']], 'item');
+    assert($same($item, ['id' => 'record-1', 'url' => '/news/record-1', 'title' => 'record-1', 'badge' => 'About the first']), json_encode($item));
+    $asked = $lists->call();
+    assert($asked['binding']['query']['limit'] === 1);
+    $answers[] = ['request' => 'preview', 'answer' => $item, 'shape' => 'item'];
+    $item = $port->preview('user:editor', $news, ['mapping' => ['title' => 'summary', 'badge' => 'published_at']], 'item');
+    assert($item['title'] === 'About the first' && $item['badge'] === '2026-12-01', json_encode($item));
+    $port->preview('user:editor', $news, [], 'cards', 'ru');
+    $asked = $lists->call();
+    assert(($asked['binding']['request']['locale'] ?? null) === 'ru', 'the document\'s language is the list\'s');
+    $limit = $port->preview('user:editor', $news, ['limit' => 500], 'cards');
+    $asked = $lists->call();
+    assert($asked['binding']['query']['limit'] === 100 && count($limit['items']) === 2, 'a list reads at most 100');
+
+    // A page's reader reads as themself: the anonymous visitor does not get the record hidden from them.
+    $read = $port->resolve('anonymous', $news, [], 'cards');
+    assert($read['state'] === 'ready' && array_column($read['data']['items'], 'id') === ['record-1'], json_encode($read));
+    assert($lists->call()['actor'] === 'anonymous');
+    $empty = $port->resolve('user:editor', ['owner' => StorageSource::OWNER, 'ref' => 'storage:site_node@v1', 'target' => 'items'], [], 'cards');
+    assert($empty === ['state' => 'empty', 'data' => ['items' => []]], json_encode($empty));
+    assert($port->preview('user:editor', ['owner' => StorageSource::OWNER, 'ref' => 'storage:site_node@v1', 'target' => 'items'], [], 'cards') === ['items' => []]);
+    assert($port->resolve('anonymous', ['owner' => StorageSource::OWNER, 'ref' => 'storage:broken', 'target' => 'items'], [], 'cards') === ['state' => 'error', 'data' => null]);
+    assert($port->resolve('user:editor', ['owner' => 'larena/files', 'ref' => 'files:x', 'target' => 'items'], [], 'cards')['state'] === 'error', 'a kind nobody registered');
+    assert($port->resolve('user:editor', $news, ['filter' => ['title' => ['operator' => 'eq', 'value' => ['nested' => 1]]]], 'cards')['state'] === 'error', 'a query the list refuses');
+
+    // A malformed request is refused, not guessed.
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news, [], 'no-such-shape'), 'layout_source_shape_unknown');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news, ['shape' => 'item'], 'cards'), 'layout_source_shape_unknown');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news + ['extra' => 1], [], 'cards'), 'layout_source_binding_invalid');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', ['owner' => StorageSource::OWNER, 'ref' => '', 'target' => 'items'], [], 'cards'), 'layout_source_binding_invalid');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news, ['mapping' => ['nope' => 'title']], 'cards'), 'layout_source_settings_invalid');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news, ['limit' => 501], 'cards'), 'layout_source_settings_invalid');
+    sourcePortTestReject(static fn () => $port->preview('user:editor', $news, ['color' => 'red'], 'cards'), 'layout_source_settings_invalid');
+    sourcePortTestReject(static fn () => $port->answer('user:editor', 'delete', []), 'layout_source_request_unknown');
+    sourcePortTestReject(static fn () => $port->answer('user:editor', 'fields', []), 'layout_source_request_invalid');
+    assert($port->answer('user:editor', 'fields', ['source' => 'storage:news']) === $fields);
+    assert($port->answer('user:editor', 'preview', ['binding' => $news, 'shape' => 'cards'])['items'][0]['title'] === 'First news');
+
+    // The port holds every answer to the Framework's rules: at most 200 sources and 500 fields, a broken entry left
+    // out, a failing kind left out, data that is not the shape never shown.
+    $crowded = new SourcePort($types, [new SourcePortTestKind('failing'), new SourcePortTestKind('crowded')]);
+    $many = $crowded->sources('user:editor');
+    assert(count($many) === 200 && $many[0]['shapes'] === ['cards'] && array_column($many[0]['presets'], 'id') === ['ok'], json_encode($many[0]));
+    assert(SourceAnswers::check('sources', $many, $shapes) === []);
+    $manyFields = $crowded->fields('user:editor', 'crowded:1');
+    assert(count($manyFields) === 500 && $manyFields[0] === ['key' => 'name', 'label' => 'Name', 'type' => 'string'] && $manyFields[1]['key'] === 'f0');
+    assert(SourceAnswers::check('fields', $manyFields, $shapes) === []);
+    $wrong = ['owner' => 'test/crowded', 'ref' => 'crowded:1', 'target' => 'items'];
+    assert($crowded->resolve('user:editor', $wrong, [], 'cards') === ['state' => 'error', 'data' => null]);
+    assert($crowded->preview('user:editor', $wrong, [], 'cards') === ShapeData::demo($shapes['cards']));
+    $answers[] = ['request' => 'sources', 'answer' => $many];
+    $answers[] = ['request' => 'fields', 'answer' => $manyFields];
+
+    // The rules themselves, finding what the Framework finds.
+    $bad = [
+        ['request' => 'sources', 'answer' => ['id' => 'x']],
+        ['request' => 'sources', 'answer' => [['id' => '', 'label' => 'x', 'shapes' => ['cards']]]],
+        ['request' => 'sources', 'answer' => [['id' => 'x', 'label' => 'x', 'shapes' => ['nope'], 'more' => 1]]],
+        ['request' => 'sources', 'answer' => [['id' => str_repeat('я', 201), 'label' => 'x', 'shapes' => []]]],
+        ['request' => 'sources', 'answer' => [['id' => 'x', 'label' => 'x', 'shapes' => ['cards'], 'presets' => [['id' => 'p', 'shape' => 'cards', 'mapping' => ['nope' => 'a']], ['id' => 'q']]]]],
+        ['request' => 'fields', 'answer' => [['key' => 'a', 'label' => ''], ['key' => '', 'label' => 'b'], ['key' => 'c']]],
+        ['request' => 'preview', 'answer' => ['items' => [['title' => '']]], 'shape' => 'cards'],
+        ['request' => 'preview', 'answer' => [], 'shape' => 'nope'],
+        ['request' => 'delete', 'answer' => []],
+    ];
+    $codes = static fn (array $found): array => array_map(static fn (array $problem): string => $problem['code'].'@'.$problem['path'], $found);
+    $php = array_map(static fn (array $case): array => $codes(SourceAnswers::check($case['request'], $case['answer'], $shapes, $case['shape'] ?? null)), $bad);
+    assert($php[0] === ['source_answer_invalid@$'], json_encode($php[0]));
+    assert($php[1] === ['source_answer_invalid@$[0].id'], json_encode($php[1]));
+    assert($php[2] === ['source_answer_invalid@$[0].more', 'source_shape_unknown@$[0].shapes'], json_encode($php[2]));
+    assert($php[3] === ['source_answer_invalid@$[0].id'], json_encode($php[3]));
+    assert($php[4] === ['source_preset_invalid@$[0].presets[0].mapping.nope', 'source_preset_invalid@$[0].presets[1]'], json_encode($php[4]));
+    assert($php[5] === ['source_answer_invalid@$[1]', 'source_answer_invalid@$[2]'], json_encode($php[5]));
+    assert(count($php[6]) === 1 && str_ends_with($php[6][0], '@$.items[0].title'), json_encode($php[6]));
+    assert($php[7] === ['source_shape_unknown@$'] && $php[8] === ['source_request_unknown@$']);
+
+    // The same answers through the Framework's own checks, where its delivery and node are here.
+    $framework = sourcePortTestFramework([...$answers, ...$bad, ...array_map(static fn (string $shape): array => ['demo' => $shape], array_keys($shapes))]);
+    if ($framework === null) {
+        echo "SourcePortTest: no delivery or node here, the Framework's own check was not run.\n";
+    } else {
+        foreach ($answers as $index => $answer) {
+            assert($framework[$index] === [], $answer['request'].': '.json_encode($framework[$index]));
+        }
+        foreach ($bad as $index => $case) {
+            $found = $codes($framework[count($answers) + $index]);
+            $mine = $php[$index];
+            if ($case['request'] === 'preview') {
+                // The schema findings are named by each side's own schema reader; where they are is the same.
+                $found = array_map(static fn (string $code): string => explode('@', $code)[1], $found);
+                $mine = array_map(static fn (string $code): string => explode('@', $code)[1], $mine);
+            }
+            assert($found === $mine, json_encode([$case, $found, $mine]));
+        }
+        foreach (array_keys($shapes) as $offset => $shape) {
+            $demo = $framework[count($answers) + count($bad) + $offset];
+            assert($same($demo, ShapeData::demo($shapes[$shape])), $shape.': '.json_encode([$demo, ShapeData::demo($shapes[$shape])]));
+        }
+        echo "SourcePortTest: the Framework's own checkSourceAnswer agrees (".count($answers)." answers, ".count($bad)." refusals, ".count($shapes)." demo shapes).\n";
+    }
+}
+
+runSourcePortTest();
+
+echo "SourcePortTest passed.\n";
