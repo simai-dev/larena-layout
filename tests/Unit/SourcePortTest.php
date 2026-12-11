@@ -83,6 +83,40 @@ final class SourcePortTestPolicy implements PageDescriptorAuthorizationPolicy
     }
 }
 
+/** A second kind of the storage's owner: its trees as menus, `menu:<tree>`, the editor's only. */
+final class SourcePortTestMenus implements CompositionSource
+{
+    /** @var list<array{string, string, array<string, mixed>}> */
+    public array $read = [];
+
+    public function owner(): string
+    {
+        return StorageSource::OWNER;
+    }
+
+    public function owns(string $source): bool
+    {
+        return str_starts_with($source, 'menu:');
+    }
+
+    public function sources(string $actor): array
+    {
+        return $actor === 'user:editor' ? [['id' => 'menu:pages', 'label' => 'Pages', 'shapes' => ['menu']]] : [];
+    }
+
+    public function fields(string $actor, string $source): array
+    {
+        return [];
+    }
+
+    public function read(string $actor, string $source, string $shape, array $settings, array $context = []): array
+    {
+        $this->read[] = [$actor, $source, $context];
+
+        return ['state' => 'ready', 'data' => ['items' => [['label' => 'Home', 'url' => '/', 'active' => true, 'children' => [['label' => 'News', 'url' => '/news']]]]]];
+    }
+}
+
 /** A kind of source that gives too much, fails, or answers data that is not its shape. */
 final class SourcePortTestKind implements CompositionSource
 {
@@ -326,6 +360,21 @@ function runSourcePortTest(): void
     assert($codes($port->refusals('user:reader', $document($block('n9', $news, ['shape' => 'cards', 'limit' => 5])), ['ru' => $mine])) !== [], 'nor moved to another block');
     assert($lists->count() === $listed, 'no record is read to check a document');
     assert($port->refusals('user:editor', ['root' => 'x']) === [] && $port->refusals('user:editor', []) === []);
+    // Two kinds of one owner (a storage's lists and its trees): each answers its own ids, in the sources, the data and
+    // the check of a document alike.
+    $menus = new SourcePortTestMenus();
+    $port->add($menus);
+    $port->add($menus);
+    $menu = ['owner' => StorageSource::OWNER, 'ref' => 'menu:pages', 'target' => 'items'];
+    assert(array_column($port->sources('user:editor', 'menu'), 'id') === ['menu:pages'], json_encode($port->sources('user:editor', 'menu')));
+    assert(array_column($port->sources('user:editor', 'cards'), 'id') === ['storage:news', 'storage:site_node@v1'], 'the lists stay the lists');
+    $drawn = $port->drawing('anonymous', ['locale' => 'ru', 'page' => 'record-home'])($menu, ['shape' => 'menu'], 'menu');
+    assert($drawn['state'] === 'ready' && $drawn['data']['items'][0]['children'][0]['url'] === '/news', json_encode($drawn));
+    assert(count($menus->read) === 1 && $menus->read[0][0] === 'anonymous' && ($menus->read[0][2]['page'] ?? null) === 'record-home', json_encode($menus->read));
+    assert($port->resolve('anonymous', ['owner' => 'test/none', 'ref' => 'menu:pages', 'target' => 'items'], [], 'menu')['state'] === 'error', 'another owner does not reach the menus');
+    assert($port->refusals('user:editor', $document($block('m', $menu, ['shape' => 'menu']))) === [], 'the editor keeps a menu of their own');
+    assert($codes($port->refusals('user:reader', $document($block('m', $menu, ['shape' => 'menu'])))) !== [], 'a reader does not');
+    assert($codes($port->refusals('user:editor', $document($block('m', ['ref' => 'menu:secret'] + $menu, ['shape' => 'menu'])))) !== [], 'nor a menu that is not offered');
     $failing = new SourcePort($types, [new SourcePortTestKind('failing')]);
     assert($codes($failing->refusals('user:editor', $document($block('x', ['owner' => 'test/failing', 'ref' => 'failing:1', 'target' => 'items'])))) !== [], 'a kind that fails offers nothing');
 

@@ -105,6 +105,9 @@ and the state in `ServerBlock::$states` by target: `ready`, `empty` (a list shap
 (no data: the source failed, the reader threw or answered another state). A source never refuses the page. Root reads
 as the page's visitor (published records, public fields).
 
+One owner may have several kinds of source, each owning its own ids (a storage's lists `storage:…` and its trees
+`menu:…`): a binding finds its kind by its owner and its source id, the first kind added that owns the id.
+
 Before a page's document is saved, `SourcePort::refusals($author, $document, $current)` says which bindings the author
 may not keep: a source not among the author's `sources()`, a shape the source does not give, a binding or settings of
 the wrong form. A binding the page already held unchanged is the author's to keep.
@@ -126,7 +129,8 @@ the session cookie.
 
 ## What is not here yet
 
-- Sources other than a storage (tree, files, program, static): only `StorageSource` answers today.
+- Sources other than a storage's lists and trees (files, program, static): `StorageSource` answers the lists; a host adds
+  more kinds with `SourcePort::add()` (Root adds the site's trees as `menu` sources, owner `larena/storage`).
 - The editor's catalogue: `BlockRegistry::manifests()` and `words()` are what a host hands `sf-editor` (`types`,
   `words`); the editor page does not pass them yet.
 - A check that the `sf-*` tag exists in the installed delivery: Layout has no path to the delivery; the tag is held to

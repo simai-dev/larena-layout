@@ -24,7 +24,8 @@ use Throwable;
  *   author's sources, or a binding or settings of the wrong form (a host asks it before a document is saved).
  *
  * The kinds of source (Contracts\CompositionSource) are registered with add(); a binding finds its kind by its
- * `owner`. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
+ * `owner` and its source id: one owner may have several kinds (a storage's lists and its trees), each owning its own
+ * ids, and the first registered that owns an id answers it. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
  * left out, data that is not its shape is an error, never shown. A kind that fails is left out of the answer.
  *
  * A binding is the node's `{owner, ref, target, revision?}`, `ref` the source's id; its settings are the node's
@@ -43,7 +44,7 @@ final class SourcePort
 
     private const BINDING = ['owner', 'ref', 'target', 'revision'];
 
-    /** @var array<string, CompositionSource> by owner */
+    /** @var list<CompositionSource> in the order they were added */
     private array $kinds = [];
 
     /** @param iterable<CompositionSource> $kinds */
@@ -54,10 +55,12 @@ final class SourcePort
         }
     }
 
-    /** A kind of source; the first one registered for an owner stays. */
+    /** A kind of source; a kind already added is not added again, and an id owned by two kinds of one owner is the first's. */
     public function add(CompositionSource $kind): void
     {
-        $this->kinds[$kind->owner()] ??= $kind;
+        if (! in_array($kind, $this->kinds, true)) {
+            $this->kinds[] = $kind;
+        }
     }
 
     /**
@@ -186,7 +189,7 @@ final class SourcePort
      *
      * @param array<string, mixed> $binding
      * @param array<string, mixed> $settings
-     * @param array{preview?: bool, locale?: ?string, current_record?: ?string, node?: array<string, string>} $context
+     * @param array{preview?: bool, locale?: ?string, current_record?: ?string, node?: array<string, string>, page?: ?string} $context
      * @return array{state: 'ready'|'empty'|'error', data: mixed}
      */
     public function resolve(string $actor, array $binding, array $settings, string $shape, array $context = []): array
@@ -198,8 +201,8 @@ final class SourcePort
         self::checkBinding($binding);
         self::checkSettings($settings, SourceAnswers::shapeFields($shapes[$shape]));
         $list = is_string($shapes[$shape]['list'] ?? null) ? $shapes[$shape]['list'] : null;
-        $kind = $this->kinds[$binding['owner']] ?? null;
-        if ($kind === null || ! $kind->owns($binding['ref'])) {
+        $kind = $this->kindFor($binding['owner'], $binding['ref']);
+        if ($kind === null) {
             return ['state' => 'error', 'data' => null];
         }
         try {
@@ -273,7 +276,7 @@ final class SourcePort
             }
         }
         $shapes = $this->types->dataShapes();
-        /** @var array<string, array<string, list<string>>|null> $offered by owner: the shapes of each source id */
+        /** @var array<int, array<string, list<string>>> $offered by kind: the shapes of each source id */
         $offered = [];
         $found = [];
         foreach (self::bindingsOf($document) as $entry) {
@@ -295,25 +298,25 @@ final class SourcePort
                 $found[] = $refuse($rejected->reasonCode);
                 continue;
             }
-            $owner = $binding['owner'];
-            $kind = $this->kinds[$owner] ?? null;
-            if ($kind === null || ! $kind->owns($binding['ref'])) {
+            $kind = $this->kindFor($binding['owner'], $binding['ref']);
+            if ($kind === null) {
                 $found[] = $refuse('layout_source_not_allowed');
                 continue;
             }
-            if (! array_key_exists($owner, $offered)) {
-                $offered[$owner] = [];
+            $asked = spl_object_id($kind);
+            if (! array_key_exists($asked, $offered)) {
+                $offered[$asked] = [];
                 try {
                     foreach ($kind->sources($actor) as $source) {
                         if (is_string($source['id'] ?? null)) {
-                            $offered[$owner][$source['id']] = array_values(array_filter(is_array($source['shapes'] ?? null) ? $source['shapes'] : [], 'is_string'));
+                            $offered[$asked][$source['id']] = array_values(array_filter(is_array($source['shapes'] ?? null) ? $source['shapes'] : [], 'is_string'));
                         }
                     }
                 } catch (Throwable) {
-                    $offered[$owner] = [];
+                    $offered[$asked] = [];
                 }
             }
-            $given = $offered[$owner][$binding['ref']] ?? null;
+            $given = $offered[$asked][$binding['ref']] ?? null;
             if ($given === null) {
                 $found[] = $refuse('layout_source_not_allowed');
             } elseif (is_string($shape) && ! in_array($shape, $given, true)) {
@@ -372,6 +375,18 @@ final class SourcePort
         }
 
         return array_map(self::sorted(...), $value);
+    }
+
+    /** The kind of a binding: of its owner, owning its source id; the first added when two do. */
+    private function kindFor(string $owner, string $source): ?CompositionSource
+    {
+        foreach ($this->kinds as $kind) {
+            if ($kind->owner() === $owner && $kind->owns($source)) {
+                return $kind;
+            }
+        }
+
+        return null;
     }
 
     private function kindOf(string $source): ?CompositionSource
