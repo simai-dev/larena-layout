@@ -49,6 +49,19 @@ final class ProgramBlocksTestLog extends Psr\Log\AbstractLogger
 }
 
 /**
+ * The block the server class was last given.
+ *
+ * @phpstan-impure
+ */
+function programBlocksTestSeen(): ServerBlock
+{
+    $seen = ProgramBlocksTestCard::$seen;
+    assert($seen instanceof ServerBlock);
+
+    return $seen;
+}
+
+/**
  * Program blocks: packages declare their blocks (blocks.yaml), Layout holds each to the pinned Framework's type
  * manifest schema and to Larena's rules, joins the valid ones to the built-in types and draws them on a page — as the
  * Framework draws a custom element, or by the owner's server class.
@@ -125,6 +138,39 @@ function runProgramBlocksTest(): void
     $seen = ProgramBlocksTestCard::$seen;
     assert($seen instanceof ServerBlock && $seen->type === 'shop.product-card' && $seen->id === 'card' && $seen->element === 'sf-list-feed');
     assert($seen->props === ['layout' => 'column', 'limit' => 3] && $seen->data === [] && $seen->embedded === true);
+    assert(programBlocksTestSeen()->bindings === [] && programBlocksTestSeen()->states === [], 'no reader of data: no data');
+
+    // A block with data: the host's reader (SourcePort::drawing()) is asked for each binding to a target the block
+    // declares, with the node's settings for it and the shape; the class gets the data and the state. A runtime
+    // binding (owner section) and a target the block does not declare are not asked; a reader that throws is the
+    // target's error and the page is drawn all the same.
+    /** @var ArrayObject<int, mixed> $asked */
+    $asked = new ArrayObject();
+    $reader = static function (array $binding, array $settings, string $shape) use ($asked): array {
+        $asked[] = [$binding, $settings, $shape];
+
+        return $binding['ref'] === 'storage:broken' ? throw new RuntimeException('down') : ['state' => 'ready', 'data' => ['title' => 'Чайник', 'id' => 'record-1']];
+    };
+    $bound = [...$card, 'bindings' => [
+        ['owner' => 'larena/storage', 'ref' => 'storage:goods', 'target' => 'item'],
+        ['owner' => 'section', 'ref' => 'list#pagination', 'target' => 'item'],
+        ['owner' => 'larena/storage', 'ref' => 'storage:goods', 'target' => 'other'],
+    ], 'extensions' => ['simai.composition:data' => ['item' => ['mapping' => ['title' => 'name'], 'filter' => ['id' => ['operator' => 'eq', 'value' => 'x']]]]]];
+    $drawn = $documents->of($page([$bound], 'en'), true, null, $reader);
+    assert($drawn->diagnostics === [] && str_contains($drawn->html, '<sf-list-feed'), json_encode($drawn->diagnostics));
+    assert($asked->getArrayCopy() === [[['owner' => 'larena/storage', 'ref' => 'storage:goods', 'target' => 'item'], ['mapping' => ['title' => 'name'], 'filter' => ['id' => ['operator' => 'eq', 'value' => 'x']]], 'item']], json_encode($asked));
+    $withData = programBlocksTestSeen();
+    assert($withData->bindings === ['item' => ['title' => 'Чайник', 'id' => 'record-1']] && $withData->states === ['item' => 'ready'], json_encode([$withData->bindings, $withData->states]));
+    $broken = [...$bound, 'bindings' => [['owner' => 'larena/storage', 'ref' => 'storage:broken', 'target' => 'item']]];
+    $drawn = $documents->of($page([$paragraphNode('p', 'Текст'), $broken]), true, null, $reader);
+    $failed = programBlocksTestSeen();
+    assert($drawn->diagnostics === [] && str_contains($drawn->html, 'Текст') && $failed->bindings === ['item' => null] && $failed->states === ['item' => 'error'], 'a source that fails is the block\'s error, the page is drawn');
+    $odd = static fn (array $binding, array $settings, string $shape): array => ['state' => 'unavailable', 'data' => ['title' => 'leak']];
+    $documents->of($page([$bound]), true, null, $odd);
+    $other = programBlocksTestSeen();
+    assert($other->bindings === ['item' => null] && $other->states === ['item' => 'error'], 'a state the Framework does not name is an error with no data');
+    $promo = $documents->of($page([['id' => 'promo', 'type' => 'shop.promo', 'bindings' => [['owner' => 'larena/storage', 'ref' => 'storage:goods', 'target' => 'item']]]]), true, null, $reader);
+    assert($promo->diagnostics === [] && $asked->count() === 2, 'a block that declares no data is not read for');
 
     // The node is held to the block's manifest before anything draws it: a prop it does not declare, a value outside
     // its schema, a slot of a leaf refuse the page.

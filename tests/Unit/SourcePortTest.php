@@ -282,6 +282,53 @@ function runSourcePortTest(): void
     assert($port->answer('user:editor', 'fields', ['source' => 'storage:news']) === $fields);
     assert($port->answer('user:editor', 'preview', ['binding' => $news, 'shape' => 'cards'])['items'][0]['title'] === 'First news');
 
+    // A page drawn for its reader (drawing()): the read as resolve() makes it, with the page's language; a malformed
+    // binding or a failing source is the block's error, never a throw.
+    $draw = $port->drawing('anonymous', ['locale' => 'ru', 'preview' => true]);
+    $drawn = $draw($news, [], 'cards');
+    assert($drawn['state'] === 'ready' && array_column($drawn['data']['items'], 'id') === ['record-1'], json_encode($drawn));
+    $drawnCall = $lists->call();
+    assert(($drawnCall['binding']['request']['locale'] ?? null) === 'ru', 'the page\'s language; a page is never a preview (the reader would be refused)');
+    assert($draw($news + ['extra' => 1], [], 'cards') === ['state' => 'error', 'data' => null]);
+    assert($draw($news, ['limit' => 9999], 'cards') === ['state' => 'error', 'data' => null]);
+    assert($draw($news, [], 'no-such-shape') === ['state' => 'error', 'data' => null]);
+
+    // What an author may keep in a page's document (refusals()): a binding to one of their own sources in a shape it
+    // gives; not a source of someone else's, an unknown kind, a malformed binding or settings. A binding the page
+    // already held unchanged (node, source, target, settings) is kept whoever chose it.
+    $block = static fn (string $id, array $binding, array $settings = []): array => ['id' => $id, 'type' => 'content.card', 'bindings' => [$binding],
+        'extensions' => $settings === [] ? [] : ['simai.composition:data' => [$binding['target'] => $settings]]];
+    $document = static fn (array ...$nodes): array => ['schema' => 'simai.composition.document', 'schema_version' => 1, 'id' => 'page', 'profile' => 'ui-layout',
+        'locale' => 'ru', 'root' => ['id' => 'root', 'type' => 'layout.page', 'slots' => ['default' => [['id' => 'section', 'type' => 'layout.section', 'slots' => ['default' => $nodes]]]]]];
+    $mine = $document($block('n1', $news, ['shape' => 'cards', 'limit' => 5]), $block('n2', ['owner' => 'section', 'ref' => 'n1#pagination', 'target' => 'pages']));
+    assert($port->refusals('user:editor', $mine) === [], json_encode($port->refusals('user:editor', $mine)));
+    $codes = static fn (array $found): array => array_map(static fn (array $entry): string => $entry['code'].' '.$entry['node'].' '.$entry['path'], $found);
+    $found = $port->refusals('user:reader', $mine);
+    assert($codes($found) === ['layout_source_not_allowed n1 /root/slots/default/0/slots/default/0/bindings/0'], json_encode($found));
+    assert($found[0]['target'] === 'items');
+    $wrong = $document(
+        $block('a', ['owner' => StorageSource::OWNER, 'ref' => 'storage:secret', 'target' => 'items']),
+        $block('b', ['owner' => 'larena/files', 'ref' => 'files:x', 'target' => 'items']),
+        $block('c', ['owner' => StorageSource::OWNER, 'ref' => 'files:x', 'target' => 'items']),
+        $block('d', $news + ['extra' => 1]),
+        $block('e', $news, ['limit' => 501]),
+        $block('f', $news, ['shape' => 'menu']),
+        $block('g', $news, ['shape' => 'no-such-shape']),
+    );
+    assert(array_map(static fn (array $entry): string => $entry['node'].' '.$entry['code'], $port->refusals('user:editor', $wrong)) === [
+        'a layout_source_not_allowed', 'b layout_source_not_allowed', 'c layout_source_not_allowed', 'd layout_source_binding_invalid',
+        'e layout_source_settings_invalid', 'f layout_source_shape_unknown', 'g layout_source_shape_unknown',
+    ], json_encode($port->refusals('user:editor', $wrong)));
+    $listed = $lists->count();
+    $kept = $document($block('n1', $news, ['limit' => 5, 'shape' => 'cards']), ['id' => 'p', 'type' => 'content.paragraph', 'data' => ['content' => []]]);
+    assert($port->refusals('user:reader', $kept, ['ru' => $mine]) === [], 'the binding the page held is kept, its keys in any order');
+    assert($codes($port->refusals('user:reader', $document($block('n1', $news, ['shape' => 'cards', 'limit' => 6])), ['ru' => $mine])) !== [], 'not with other settings');
+    assert($codes($port->refusals('user:reader', $document($block('n9', $news, ['shape' => 'cards', 'limit' => 5])), ['ru' => $mine])) !== [], 'nor moved to another block');
+    assert($lists->count() === $listed, 'no record is read to check a document');
+    assert($port->refusals('user:editor', ['root' => 'x']) === [] && $port->refusals('user:editor', []) === []);
+    $failing = new SourcePort($types, [new SourcePortTestKind('failing')]);
+    assert($codes($failing->refusals('user:editor', $document($block('x', ['owner' => 'test/failing', 'ref' => 'failing:1', 'target' => 'items'])))) !== [], 'a kind that fails offers nothing');
+
     // The port holds every answer to the Framework's rules: at most 200 sources and 500 fields, a broken entry left
     // out, a failing kind left out, data that is not the shape never shown.
     $crowded = new SourcePort($types, [new SourcePortTestKind('failing'), new SourcePortTestKind('crowded')]);

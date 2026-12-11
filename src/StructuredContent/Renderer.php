@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Larena\Layout\StructuredContent;
 
+use Closure;
 use Larena\Layout\Blocks\BlockRegistry;
 use Larena\Layout\Blocks\ServerBlock;
 use stdClass;
@@ -90,6 +91,9 @@ final class Renderer
 
     private ?MediaAddresses $media = null;
 
+    /** @var (Closure(array<string, mixed>, array<string, mixed>, string): array<string, mixed>)|null */
+    private ?Closure $data = null;
+
     public function __construct(?TypeRegistry $registry = null, private readonly ?BlockRegistry $blocks = null)
     {
         $this->registry = $registry ?? $blocks?->types() ?? TypeRegistry::builtIn();
@@ -98,9 +102,15 @@ final class Renderer
     /**
      * Draws a Document. `$content` is the page Document a layout's content.outlet draws in its place; leave it out
      * when there is none. `$embedded`: the host's page holds the main landmark. `$media`: the host's addresses for
-     * media references.
+     * media references. `$data`: the host's reader of a block's bound data (Sources\SourcePort::drawing()) — given a
+     * binding `{owner, ref, target, revision?}`, its settings (the node's `simai.composition:data` entry for the
+     * target) and the shape, it answers `{state, data}`; a program block drawn by its server class gets each bound
+     * target's data and state (ServerBlock). A reader that throws is the target's `error`; the page is drawn all the
+     * same. Without one no data is read.
+     *
+     * @param (Closure(array<string, mixed>, array<string, mixed>, string): array<string, mixed>)|null $data
      */
-    public function render(mixed $document, mixed $content = new NoContent(), bool $embedded = false, ?MediaAddresses $media = null): RenderedContent
+    public function render(mixed $document, mixed $content = new NoContent(), bool $embedded = false, ?MediaAddresses $media = null, ?Closure $data = null): RenderedContent
     {
         $validation = Validator::validate($document, $this->registry);
         if ($validation !== []) {
@@ -110,6 +120,7 @@ final class Renderer
         $renderer = new self($this->registry, $this->blocks);
         $renderer->embedded = $embedded;
         $renderer->media = $media;
+        $renderer->data = $data;
         $renderer->locale = is_string(Js::get($document, 'locale')) ? Js::get($document, 'locale') : 'en';
         $renderer->foreignHashes(Js::get($document, 'root'), '$.root');
         $outletAssets = [];
@@ -117,7 +128,7 @@ final class Renderer
             if (Js::get($content, 'profile') !== 'structured-content') {
                 $renderer->diagnostics[] = ['code' => 'outlet_content_invalid', 'path' => '$.content', 'message' => 'The page content must be a structured-content Document'];
             } else {
-                $page = (new self($this->registry, $this->blocks))->render($content, embedded: $embedded, media: $media);
+                $page = (new self($this->registry, $this->blocks))->render($content, embedded: $embedded, media: $media, data: $data);
                 $renderer->outlet = $page->html;
                 $outletAssets = $page->assets;
                 foreach ($page->diagnostics as $entry) {
@@ -277,9 +288,10 @@ final class Renderer
                 return null;
             }
             $arrays = static fn (mixed $value): array => is_array($decoded = json_decode((string) json_encode($value ?? new stdClass()), true)) ? $decoded : [];
+            [$bound, $states] = $this->boundData($node, $arrays);
             try {
                 $html = $server->render(new ServerBlock($type, Js::string(Js::get($node, 'id')), $element, $arrays(Js::get($node, 'data')),
-                    $arrays(Js::get($node, 'props')), $slots, $this->locale, $this->embedded));
+                    $arrays(Js::get($node, 'props')), $slots, $this->locale, $this->embedded, $bound, $states));
             } catch (Throwable $failure) {
                 $blocks->report($type, 'failed', $failure);
                 $this->diagnostics[] = ['code' => 'block_render_failed', 'path' => $at, 'message' => 'The server drawing of '.$type.' failed'];
@@ -306,6 +318,47 @@ final class Renderer
         }
 
         return '<'.$element.$attributes.'>'.implode('', $slots).'</'.$element.'>';
+    }
+
+    /**
+     * The data of a program block's bindings, read through the host's reader: each binding of the node to one of the
+     * targets its manifest declares (a runtime binding, owner `section`, is the browser's and is skipped), with its
+     * settings and its shape (the settings' own, else the first the target takes). The reader's answer is kept as it
+     * is when it is `ready` or `empty`; anything else, a throw included, is the target's `error` with no data.
+     *
+     * @param Closure(mixed): array<string, mixed> $arrays
+     * @return array{0: array<string, mixed>, 1: array<string, 'ready'|'empty'|'error'>}
+     */
+    private function boundData(stdClass $node, Closure $arrays): array
+    {
+        $declared = $this->registry->manifest(Js::get($node, 'type'))['data_bindings'] ?? null;
+        $bindings = Js::get($node, 'bindings');
+        if ($this->data === null || ! is_array($declared) || $declared === [] || ! is_array($bindings)) {
+            return [[], []];
+        }
+        $extension = $arrays(Js::get($node, 'extensions'))['simai.composition:data'] ?? [];
+        $data = [];
+        $states = [];
+        foreach ($bindings as $binding) {
+            $binding = $arrays($binding);
+            $target = $binding['target'] ?? null;
+            if (! is_string($target) || ($binding['owner'] ?? null) === 'section' || ! is_array($declared[$target]['shapes'] ?? null)
+                || array_key_exists($target, $states)) {
+                continue;
+            }
+            $settings = is_array($extension[$target] ?? null) ? $extension[$target] : [];
+            $shape = is_string($settings['shape'] ?? null) ? $settings['shape'] : (string) ($declared[$target]['shapes'][0] ?? '');
+            try {
+                $read = ($this->data)($binding, $settings, $shape);
+            } catch (Throwable) {
+                $read = ['state' => 'error', 'data' => null];
+            }
+            $state = in_array($read['state'] ?? null, ['ready', 'empty'], true) ? $read['state'] : 'error';
+            $states[$target] = $state;
+            $data[$target] = $state === 'error' ? null : ($read['data'] ?? null);
+        }
+
+        return [$data, $states];
     }
 
     /**

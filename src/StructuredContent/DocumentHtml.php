@@ -41,12 +41,14 @@ final class DocumentHtml
      * @param array<array-key, mixed> $document a stored Composition Document
      * @param bool $embedded the host's page holds the main landmark: the Document's page is a plain element
      * @param MediaAddresses|null $media the host's addresses for the Document's media references
+     * @param (\Closure(array<string, mixed>, array<string, mixed>, string): array<string, mixed>)|null $data
+     *        the host's reader of the blocks' bound data (Renderer::render(), Sources\SourcePort::drawing())
      * @return RenderedContent the HTML and the assets its types name when the Document was drawn whole; else no
      *                         HTML, no asset and the diagnostics
      */
-    public function of(array $document, bool $embedded = false, ?MediaAddresses $media = null): RenderedContent
+    public function of(array $document, bool $embedded = false, ?MediaAddresses $media = null, ?\Closure $data = null): RenderedContent
     {
-        $rendered = $this->renderer->render(self::objects($document), embedded: $embedded, media: $media);
+        $rendered = $this->renderer->render(self::objects($document), embedded: $embedded, media: $media, data: $data);
 
         return self::refusals($rendered->diagnostics) === [] ? $rendered : new RenderedContent('', [], $rendered->diagnostics, $rendered->notices);
     }
