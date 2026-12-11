@@ -1,0 +1,54 @@
+# Test fixture of larena/library: one block for each form of data a block may take, one with a server class.
+blocks:
+  library.news:
+    version: 1.0.0
+    category: smart
+    mode: leaf
+    profiles: [ui-layout]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema: { type: object, additionalProperties: false, properties: { limit: { type: integer, minimum: 1, maximum: 50 } } }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: {}
+    renderer: { kind: custom-element, name: sf-list-feed }
+    assets: []
+    capabilities: [html]
+    catalogue: { group: data, label_key: library.block.news }
+    data_bindings: { items: { shapes: [cards] }, title: { shapes: [section_title] } }
+    server: BlockLibraryTestServer
+  library.menu:
+    version: 1.0.0
+    category: smart
+    mode: leaf
+    profiles: [ui-layout]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema: { type: object, additionalProperties: false, properties: {} }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: {}
+    renderer: { kind: custom-element, name: sf-menu }
+    assets: []
+    capabilities: [html]
+    catalogue: { group: library, label_key: library.block.menu }
+    data_bindings: { items: { shapes: [menu] } }
+  library.card:
+    version: 1.0.0
+    category: smart
+    mode: leaf
+    profiles: [ui-layout]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema: { type: object, additionalProperties: false, properties: {} }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: {}
+    renderer: { kind: custom-element, name: sf-card }
+    assets: []
+    capabilities: [html]
+    catalogue: { group: elements, label_key: library.block.card }
+    data_bindings: { item: { shapes: [item] } }
+words:
+  ru:
+    library.block.news: Новости
+    library.block.menu: Меню раздела
+    library.block.card: Карточка
+  en:
+    library.block.news: News
+    library.block.menu: Section menu
+    library.block.card: Card
