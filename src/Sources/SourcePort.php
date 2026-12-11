@@ -251,6 +251,10 @@ final class SourcePort
      * one of its kind's sources(actor), the same list the editor offers, and one that gives the shape the settings name.
      * A binding the document already held with the same node, source, target and settings is the author's to keep
      * whoever chose it: it is not asked again (an editor who may not choose that source still edits the page's text).
+     * Where the node stands is not in that key, by choice: such an editor may move the block within the page, and a
+     * block copied to another language of the same page (the page's other documents are $current) keeps its source.
+     * Neither shows more than the page showed: the binding, its settings and so its query are the same, and a page
+     * draws its blocks' data as its visitor reads it. A new node, another source or other settings are asked.
      *
      * @param array<array-key, mixed> $document the document as it would be kept (a stored Composition Document)
      * @param array<array-key, mixed> $current the documents the page holds now (any number: one per language)

@@ -109,6 +109,21 @@ Before a page's document is saved, `SourcePort::refusals($author, $document, $cu
 may not keep: a source not among the author's `sources()`, a shape the source does not give, a binding or settings of
 the wrong form. A binding the page already held unchanged is the author's to keep.
 
+What «unchanged» means: the same node id, the same binding (owner, source, target) and the same settings, found in any
+of the page's documents the host passes as `$current`. Where the node stands is not part of it, on purpose: an editor
+who may not choose that source may still move the block on the page or copy it to another language of the same page.
+Neither widens what is shown: the query is the binding with its settings, the same as before, and the page reads it as
+its visitor. Copying the block to another page, changing its source or its settings, or a new node id is asked. Root
+asks it for every write of a page document, whoever writes it (Storage's `CompositionWriteCheck`: the page editor, the
+record card, the administration API), and again before a publication for the person who publishes, with what the site
+already shows as kept.
+
+Behind a caching proxy: the blocks' data is read as the visitor for everyone and varies by nothing. A page's own lists
+(Root's list blocks and menus) are read as the request's reader, so Root answers a signed-in person `Cache-Control:
+private, no-store` with `Vary: Cookie`, and a visitor's copy of a page with such lists `Vary: Cookie`: a shared cache
+keeps it for requests without the session cookie only. A proxy that ignores `Vary` must not cache requests that carry
+the session cookie.
+
 ## What is not here yet
 
 - Sources other than a storage (tree, files, program, static): only `StorageSource` answers today.
