@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Larena\Layout\Sources;
+
+use Larena\Layout\Contracts\CompositionSource;
+use Larena\Layout\Exceptions\LayoutRejected;
+use Larena\Layout\StructuredContent\TypeRegistry;
+use Throwable;
+
+/**
+ * Larena's side of the Framework's source port (`simai.composition.source-port`, edition 1): the three things an
+ * editor asks about data, and the data of a binding when a page is drawn.
+ *
+ * - sources(shape): the sources the person may choose that give the shape, up to 200;
+ * - fields(source): the fields of one of them, up to 500;
+ * - preview(binding, settings, shape): the binding's data for the editor, read as the person reads the source; demo
+ *   data when it cannot be read (or is not theirs);
+ * - resolve(): the same read for a page's reader, with the Framework's state (ready, empty, error).
+ *
+ * The kinds of source (Contracts\CompositionSource) are registered with add(); a binding finds its kind by its
+ * `owner`. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
+ * left out, data that is not its shape is an error, never shown. A kind that fails is left out of the answer.
+ *
+ * A binding is the node's `{owner, ref, target, revision?}`, `ref` the source's id; its settings are the node's
+ * `simai.composition:data` entry for the target: shape, preset, mapping, filter, sort, limit, page_param, params,
+ * empty_text (the kind reads the ones it knows).
+ */
+final class SourcePort
+{
+    public const SCHEMA = 'simai.composition.source-port';
+
+    public const SCHEMA_VERSION = 1;
+
+    public const REQUESTS = ['sources', 'fields', 'preview'];
+
+    private const SETTINGS = ['shape', 'preset', 'mapping', 'filter', 'sort', 'limit', 'page_param', 'params', 'empty_text'];
+
+    private const BINDING = ['owner', 'ref', 'target', 'revision'];
+
+    /** @var array<string, CompositionSource> by owner */
+    private array $kinds = [];
+
+    /** @param iterable<CompositionSource> $kinds */
+    public function __construct(private readonly TypeRegistry $types, iterable $kinds = [])
+    {
+        foreach ($kinds as $kind) {
+            $this->add($kind);
+        }
+    }
+
+    /** A kind of source; the first one registered for an owner stays. */
+    public function add(CompositionSource $kind): void
+    {
+        $this->kinds[$kind->owner()] ??= $kind;
+    }
+
+    /**
+     * One request as an editor sends it: `sources` {shape?}, `fields` {source}, `preview` {binding, settings?, shape,
+     * locale?} (the locale is the host's: the language of the document being edited).
+     *
+     * @param array<string, mixed> $input
+     */
+    public function answer(string $actor, string $request, array $input): mixed
+    {
+        return match ($request) {
+            'sources' => $this->sources($actor, is_string($input['shape'] ?? null) ? $input['shape'] : null),
+            'fields' => is_string($input['source'] ?? null) ? $this->fields($actor, $input['source']) : throw new LayoutRejected('layout_source_request_invalid'),
+            'preview' => is_array($input['binding'] ?? null) && is_string($input['shape'] ?? null)
+                ? $this->preview($actor, $input['binding'], is_array($input['settings'] ?? null) ? $input['settings'] : [], $input['shape'],
+                    is_string($input['locale'] ?? null) ? $input['locale'] : null)
+                : throw new LayoutRejected('layout_source_request_invalid'),
+            default => throw new LayoutRejected('layout_source_request_unknown'),
+        };
+    }
+
+    /**
+     * The sources the actor may choose that give the shape (every shape they give when none is asked).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sources(string $actor, ?string $shape = null): array
+    {
+        $shapes = $this->types->dataShapes();
+        if ($shape !== null && ! isset($shapes[$shape])) {
+            return [];
+        }
+        $answer = [];
+        $ids = [];
+        foreach ($this->kinds as $kind) {
+            try {
+                $given = $kind->sources($actor);
+            } catch (Throwable) {
+                continue;
+            }
+            foreach ($given as $source) {
+                if (count($answer) >= SourceAnswers::MAX_SOURCES) {
+                    break 2;
+                }
+                if (! is_string($source['id'] ?? null) || isset($ids[$source['id']]) || ! $kind->owns($source['id'])) {
+                    continue;
+                }
+                $source['shapes'] = array_values(array_filter(is_array($source['shapes'] ?? null) ? $source['shapes'] : [],
+                    static fn (mixed $name): bool => is_string($name) && isset($shapes[$name])));
+                if ($shape !== null && ! in_array($shape, $source['shapes'], true)) {
+                    continue;
+                }
+                if (isset($source['presets'])) {
+                    $presets = array_values(array_filter(is_array($source['presets']) ? $source['presets'] : [],
+                        static fn (mixed $preset): bool => SourceAnswers::check('sources', [['id' => 'x', 'label' => 'x', 'shapes' => [], 'presets' => [$preset]]], $shapes) === []
+                            && ($shape === null || ($preset['shape'] ?? null) === $shape)));
+                    if ($presets === []) {
+                        unset($source['presets']);
+                    } else {
+                        $source['presets'] = $presets;
+                    }
+                }
+                if (SourceAnswers::check('sources', [$source], $shapes) === []) {
+                    $ids[$source['id']] = true;
+                    $answer[] = $source;
+                }
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
+     * The fields of one of the actor's sources; none for a source that is not theirs.
+     *
+     * @return list<array{key: string, label: string, type?: string}>
+     */
+    public function fields(string $actor, string $source): array
+    {
+        $kind = $this->kindOf($source);
+        if ($kind === null) {
+            return [];
+        }
+        try {
+            $given = $kind->fields($actor, $source) ?? [];
+        } catch (Throwable) {
+            return [];
+        }
+        $answer = [];
+        $keys = [];
+        foreach ($given as $field) {
+            if (count($answer) >= SourceAnswers::MAX_FIELDS) {
+                break;
+            }
+            if (SourceAnswers::check('fields', [$field], []) === [] && ! isset($keys[$field['key']])) {
+                $keys[$field['key']] = true;
+                $answer[] = $field;
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
+     * A binding's data for the editor, in its shape: what the actor reads in the source, or the shape's demo data when
+     * it cannot be read, is not theirs or is not the shape. A list that matches nothing is an empty list. The language
+     * is the document's (the host knows it; the source's default language when none is given).
+     *
+     * @param array<string, mixed> $binding
+     * @param array<string, mixed> $settings
+     */
+    public function preview(string $actor, array $binding, array $settings, string $shape, ?string $locale = null): mixed
+    {
+        $read = $this->resolve($actor, $binding, $settings, $shape, ['preview' => true, 'locale' => $locale]);
+        if ($read['state'] === 'ready' || ($read['state'] === 'empty' && $read['data'] !== null)) {
+            return $read['data'];
+        }
+
+        return ShapeData::demo($this->types->dataShapes()[$shape]);
+    }
+
+    /**
+     * A binding's data for a page's reader: `ready` with data in the shape, `empty` (a list shape's data is then an
+     * empty list, any other shape's is null), `error` when the source cannot be read or answered data that is not the
+     * shape. The binding and its settings are checked first; a malformed one is refused.
+     *
+     * @param array<string, mixed> $binding
+     * @param array<string, mixed> $settings
+     * @param array{preview?: bool, locale?: ?string, current_record?: ?string, node?: array<string, string>} $context
+     * @return array{state: 'ready'|'empty'|'error', data: mixed}
+     */
+    public function resolve(string $actor, array $binding, array $settings, string $shape, array $context = []): array
+    {
+        $shapes = $this->types->dataShapes();
+        if (! isset($shapes[$shape]) || (isset($settings['shape']) && $settings['shape'] !== $shape)) {
+            throw new LayoutRejected('layout_source_shape_unknown');
+        }
+        self::checkBinding($binding);
+        self::checkSettings($settings, SourceAnswers::shapeFields($shapes[$shape]));
+        $list = is_string($shapes[$shape]['list'] ?? null) ? $shapes[$shape]['list'] : null;
+        $kind = $this->kinds[$binding['owner']] ?? null;
+        if ($kind === null || ! $kind->owns($binding['ref'])) {
+            return ['state' => 'error', 'data' => null];
+        }
+        try {
+            $read = $kind->read($actor, $binding['ref'], $shape, $settings, $context);
+        } catch (Throwable) {
+            return ['state' => 'error', 'data' => null];
+        }
+        $state = $read['state'] ?? null;
+        $data = $read['data'] ?? null;
+        if ($state === 'empty' || ($state === 'ready' && $data === null)) {
+            return ['state' => 'empty', 'data' => $list !== null ? [$list => []] : null];
+        }
+        if ($state !== 'ready' || SourceAnswers::check('preview', $data, $shapes, $shape) !== []) {
+            return ['state' => 'error', 'data' => null];
+        }
+        if ($list !== null && is_array($data[$list] ?? null) && $data[$list] === []) {
+            return ['state' => 'empty', 'data' => $data];
+        }
+
+        return ['state' => 'ready', 'data' => $data];
+    }
+
+    private function kindOf(string $source): ?CompositionSource
+    {
+        foreach ($this->kinds as $kind) {
+            if ($kind->owns($source)) {
+                return $kind;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $binding
+     * @phpstan-assert array{owner: string, ref: string, target: string} $binding
+     */
+    private static function checkBinding(array $binding): void
+    {
+        foreach (['owner', 'ref', 'target'] as $key) {
+            if (! is_string($binding[$key] ?? null) || $binding[$key] === '' || strlen($binding[$key]) > 200) {
+                throw new LayoutRejected('layout_source_binding_invalid');
+            }
+        }
+        if (array_diff(array_map('strval', array_keys($binding)), self::BINDING) !== []
+            || (array_key_exists('revision', $binding) && (! is_string($binding['revision']) || $binding['revision'] === ''))) {
+            throw new LayoutRejected('layout_source_binding_invalid');
+        }
+    }
+
+    /**
+     * The settings' form, as the Framework checks it when a Document is saved: known keys, a mapping from the shape's
+     * fields to source field names, a filter object, up to five sorts, a limit of 1 to 500.
+     *
+     * @param array<string, mixed> $settings
+     * @param list<string> $fields the shape's fields
+     */
+    private static function checkSettings(array $settings, array $fields): void
+    {
+        $valid = array_diff(array_map('strval', array_keys($settings)), self::SETTINGS) === [];
+        if (isset($settings['mapping'])) {
+            $valid = $valid && SourceAnswers::isObject($settings['mapping']);
+            foreach (is_array($settings['mapping']) ? $settings['mapping'] : [] as $field => $name) {
+                $valid = $valid && in_array((string) $field, $fields, true) && is_string($name) && $name !== '' && strlen($name) <= 120;
+            }
+        }
+        if (isset($settings['preset'])) {
+            $valid = $valid && is_string($settings['preset']) && preg_match('/^[a-z][a-z0-9._-]{0,63}$/D', $settings['preset']) === 1;
+        }
+        if (isset($settings['filter'])) {
+            $valid = $valid && SourceAnswers::isObject($settings['filter']);
+        }
+        if (isset($settings['sort'])) {
+            $valid = $valid && is_array($settings['sort']) && array_is_list($settings['sort']) && count($settings['sort']) <= 5;
+        }
+        if (isset($settings['limit'])) {
+            $valid = $valid && is_int($settings['limit']) && $settings['limit'] >= 1 && $settings['limit'] <= 500;
+        }
+        if (! $valid) {
+            throw new LayoutRejected('layout_source_settings_invalid');
+        }
+    }
+}

@@ -522,7 +522,13 @@
     "tests/Fixtures/program-blocks/shop.yaml",
     "tests/Fixtures/program-blocks/broken.yaml",
     "tests/Fixtures/program-blocks/unreadable.yaml",
-    "docs/developer/program-blocks.md"
+    "docs/developer/program-blocks.md",
+    "src/Contracts/CompositionSource.php",
+    "src/Sources/SourcePort.php",
+    "src/Sources/SourceAnswers.php",
+    "src/Sources/ShapeData.php",
+    "src/Sources/StorageSource.php",
+    "tests/Unit/SourcePortTest.php"
   ],
   "forbidden_files": [
     "config/*",
