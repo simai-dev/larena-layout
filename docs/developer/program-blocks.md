@@ -94,10 +94,24 @@ shows an editor document draws the declared blocks with no change in Root.
 
 The node is checked against the block's manifest (data, props, slots) before any drawing.
 
+## Data of a block
+
+A host that draws a page with data hands the renderer a reader (`DocumentHtml::of(..., data: $reader)`;
+`SourcePort::drawing($actor, $context)` is that reader over the source port). For each binding of a node to a target
+its manifest declares in `data_bindings` (a runtime binding, owner `section`, is the browser's), the reader gets the
+binding, its settings (the node's `simai.composition:data` entry for the target) and the shape (the settings' own, else
+the first the target takes) and answers `{state, data}`. The server class finds the data in `ServerBlock::$bindings`
+and the state in `ServerBlock::$states` by target: `ready`, `empty` (a list shape's empty list, else null) or `error`
+(no data: the source failed, the reader threw or answered another state). A source never refuses the page. Root reads
+as the page's visitor (published records, public fields).
+
+Before a page's document is saved, `SourcePort::refusals($author, $document, $current)` says which bindings the author
+may not keep: a source not among the author's `sources()`, a shape the source does not give, a binding or settings of
+the wrong form. A binding the page already held unchanged is the author's to keep.
+
 ## What is not here yet
 
-- Data for `data_bindings` (the source port: storage, tree, files, program, static) — the next step; `ServerBlock`
-  carries no resolved data yet.
+- Sources other than a storage (tree, files, program, static): only `StorageSource` answers today.
 - The editor's catalogue: `BlockRegistry::manifests()` and `words()` are what a host hands `sf-editor` (`types`,
   `words`); the editor page does not pass them yet.
 - A check that the `sf-*` tag exists in the installed delivery: Layout has no path to the delivery; the tag is held to

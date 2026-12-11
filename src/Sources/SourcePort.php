@@ -6,6 +6,7 @@ namespace Larena\Layout\Sources;
 
 use Larena\Layout\Contracts\CompositionSource;
 use Larena\Layout\Exceptions\LayoutRejected;
+use Closure;
 use Larena\Layout\StructuredContent\TypeRegistry;
 use Throwable;
 
@@ -17,7 +18,10 @@ use Throwable;
  * - fields(source): the fields of one of them, up to 500;
  * - preview(binding, settings, shape): the binding's data for the editor, read as the person reads the source; demo
  *   data when it cannot be read (or is not theirs);
- * - resolve(): the same read for a page's reader, with the Framework's state (ready, empty, error).
+ * - resolve(): the same read for a page's reader, with the Framework's state (ready, empty, error); drawing() is that
+ *   read as the page renderer asks it (Renderer::render(), DocumentHtml::of()), never throwing;
+ * - refusals(): what of a page's document its author may not keep — a block bound to a source that is not among the
+ *   author's sources, or a binding or settings of the wrong form (a host asks it before a document is saved).
  *
  * The kinds of source (Contracts\CompositionSource) are registered with add(); a binding finds its kind by its
  * `owner`. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
@@ -216,6 +220,154 @@ final class SourcePort
         }
 
         return ['state' => 'ready', 'data' => $data];
+    }
+
+    /**
+     * The reader of a page's block data as the page renderer asks it: a binding, its settings and its shape in,
+     * `{state, data}` out — resolve() for the actor with the page's context (language, record, address parameters). A
+     * malformed binding or settings, or a source that fails, is `error`; it never throws, so a page is drawn whatever
+     * its sources answer. A host passes the page's reader (the site's public reader for a site page).
+     *
+     * @param array{locale?: ?string, current_record?: ?string, node?: array<string, string>, page?: ?string} $context
+     * @return Closure(array<string, mixed>, array<string, mixed>, string): array<string, mixed>
+     */
+    public function drawing(string $actor, array $context = []): Closure
+    {
+        $context = ['preview' => false] + $context;
+
+        return function (array $binding, array $settings, string $shape) use ($actor, $context): array {
+            try {
+                return $this->resolve($actor, $binding, $settings, $shape, $context);
+            } catch (Throwable) {
+                return ['state' => 'error', 'data' => null];
+            }
+        };
+    }
+
+    /**
+     * What of a page's document its author may not keep, before it is saved: every binding of a block to a host's
+     * source (a runtime binding, owner `section`, is the browser's and is not asked) must be of the right form (its
+     * settings, the node's `simai.composition:data` entry for its target, too) and name one of the author's sources —
+     * one of its kind's sources(actor), the same list the editor offers, and one that gives the shape the settings name.
+     * A binding the document already held with the same node, source, target and settings is the author's to keep
+     * whoever chose it: it is not asked again (an editor who may not choose that source still edits the page's text).
+     *
+     * @param array<array-key, mixed> $document the document as it would be kept (a stored Composition Document)
+     * @param array<array-key, mixed> $current the documents the page holds now (any number: one per language)
+     * @return list<array{code: string, path: string, node: string, target: string}> one entry per binding the author
+     *         may not keep; `path` a JSON Pointer into the document. Codes: `layout_source_not_allowed`,
+     *         `layout_source_binding_invalid`, `layout_source_settings_invalid`, `layout_source_shape_unknown`
+     */
+    public function refusals(string $actor, array $document, array $current = []): array
+    {
+        $kept = [];
+        foreach ($current as $held) {
+            if (is_array($held)) {
+                foreach (self::bindingsOf($held) as $entry) {
+                    $kept[$entry['key']] = true;
+                }
+            }
+        }
+        $shapes = $this->types->dataShapes();
+        /** @var array<string, array<string, list<string>>|null> $offered by owner: the shapes of each source id */
+        $offered = [];
+        $found = [];
+        foreach (self::bindingsOf($document) as $entry) {
+            if (isset($kept[$entry['key']])) {
+                continue;
+            }
+            $binding = $entry['binding'];
+            $settings = $entry['settings'];
+            $refuse = static fn (string $code): array => ['code' => $code, 'path' => $entry['path'], 'node' => $entry['node'], 'target' => is_string($binding['target'] ?? null) ? $binding['target'] : ''];
+            try {
+                self::checkBinding($binding);
+                if (isset($settings['shape']) && (! is_string($settings['shape']) || ! isset($shapes[$settings['shape']]))) {
+                    throw new LayoutRejected('layout_source_shape_unknown');
+                }
+                // The shape the block reads: the settings' own, else the first its type takes for the target.
+                $shape = $settings['shape'] ?? ($this->types->manifest($entry['type'])['data_bindings'][$binding['target']]['shapes'][0] ?? null);
+                self::checkSettings($settings, SourceAnswers::shapeFields(is_string($shape) && isset($shapes[$shape]) ? $shapes[$shape] : null));
+            } catch (LayoutRejected $rejected) {
+                $found[] = $refuse($rejected->reasonCode);
+                continue;
+            }
+            $owner = $binding['owner'];
+            $kind = $this->kinds[$owner] ?? null;
+            if ($kind === null || ! $kind->owns($binding['ref'])) {
+                $found[] = $refuse('layout_source_not_allowed');
+                continue;
+            }
+            if (! array_key_exists($owner, $offered)) {
+                $offered[$owner] = [];
+                try {
+                    foreach ($kind->sources($actor) as $source) {
+                        if (is_string($source['id'] ?? null)) {
+                            $offered[$owner][$source['id']] = array_values(array_filter(is_array($source['shapes'] ?? null) ? $source['shapes'] : [], 'is_string'));
+                        }
+                    }
+                } catch (Throwable) {
+                    $offered[$owner] = [];
+                }
+            }
+            $given = $offered[$owner][$binding['ref']] ?? null;
+            if ($given === null) {
+                $found[] = $refuse('layout_source_not_allowed');
+            } elseif (is_string($shape) && ! in_array($shape, $given, true)) {
+                $found[] = $refuse('layout_source_shape_unknown');
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Every binding of a document's blocks to a host's source, with its settings, where it stands and what makes it
+     * the same binding (node, binding and settings).
+     *
+     * @param array<array-key, mixed> $document
+     * @return list<array{binding: array<array-key, mixed>, settings: array<array-key, mixed>, node: string, type: mixed, path: string, key: string}>
+     */
+    private static function bindingsOf(array $document): array
+    {
+        $found = [];
+        $visit = static function (mixed $node, string $path, int $depth) use (&$visit, &$found): void {
+            if (! is_array($node) || $depth > 64) {
+                return;
+            }
+            $id = is_string($node['id'] ?? null) ? $node['id'] : '';
+            $data = is_array($node['extensions'] ?? null) && is_array($node['extensions']['simai.composition:data'] ?? null) ? $node['extensions']['simai.composition:data'] : [];
+            foreach (is_array($node['bindings'] ?? null) ? $node['bindings'] : [] as $index => $binding) {
+                if (is_array($binding) && ($binding['owner'] ?? null) === 'section') {
+                    continue;
+                }
+                $binding = is_array($binding) ? $binding : [];
+                $target = is_string($binding['target'] ?? null) ? $binding['target'] : '';
+                $settings = $target !== '' && is_array($data[$target] ?? null) ? $data[$target] : [];
+                $found[] = ['binding' => $binding, 'settings' => $settings, 'node' => $id, 'type' => $node['type'] ?? null, 'path' => $path.'/bindings/'.$index,
+                    'key' => hash('sha256', (string) json_encode([$id, self::sorted($binding), self::sorted($settings)]))];
+            }
+            foreach (is_array($node['slots'] ?? null) ? $node['slots'] : [] as $slot => $children) {
+                foreach (is_array($children) ? $children : [] as $index => $child) {
+                    $visit($child, $path.'/slots/'.str_replace(['~', '/'], ['~0', '~1'], (string) $slot).'/'.$index, $depth + 1);
+                }
+            }
+        };
+        $visit($document['root'] ?? null, '/root', 0);
+
+        return $found;
+    }
+
+    /** A value with its objects' keys in order, so that the same binding is the same whatever order it was written in. */
+    private static function sorted(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+
+        return array_map(self::sorted(...), $value);
     }
 
     private function kindOf(string $source): ?CompositionSource
