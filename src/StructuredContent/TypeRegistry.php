@@ -44,6 +44,15 @@ final class TypeRegistry
 
     private string $directory = '';
 
+    /** @var array<string, mixed> the parameter sets of composition-blocks, for the types joined later */
+    private array $sets = [];
+
+    /** @var array<string, array<string, mixed>> the Framework's data shapes (composition-blocks data.shapes), by name */
+    private array $shapes = [];
+
+    /** @var array<string, array<string, string>> the joined types' words by language (withTypes) */
+    private array $ownWords = [];
+
     /**
      * @param array<string, array<string, mixed>> $types
      * @param array<string, string> $itemParents
@@ -71,8 +80,10 @@ final class TypeRegistry
             return $data;
         };
         $entries = $read('composition-types.v1.json', 'simai.composition.type-registry')['entries'] ?? null;
-        $sets = $read('composition-blocks.v1.json', 'simai.composition.blocks')['parameter_sets']['sets'] ?? null;
-        if (! is_array($entries) || ! is_array($sets)) {
+        $blocks = $read('composition-blocks.v1.json', 'simai.composition.blocks');
+        $sets = $blocks['parameter_sets']['sets'] ?? null;
+        $shapes = $blocks['data']['shapes'] ?? null;
+        if (! is_array($entries) || ! is_array($sets) || ! is_array($shapes)) {
             throw new RuntimeException('structured_content_types_invalid');
         }
         $types = [];
@@ -85,6 +96,8 @@ final class TypeRegistry
 
         $registry = new self($types, self::ITEM_PARENTS);
         $registry->directory = rtrim($directory, '/');
+        $registry->sets = $sets;
+        $registry->shapes = $shapes;
 
         return $registry;
     }
@@ -121,6 +134,48 @@ final class TypeRegistry
         return $manifest;
     }
 
+    /**
+     * This registry with types of a host's joined (the program blocks packages declare, Blocks\BlockRegistry, each
+     * checked there against the Framework's manifest schema): their parameter sets are joined as the built-in
+     * types' are, and their words name them in label(). A type already here is never replaced.
+     *
+     * @param list<array<string, mixed>> $manifests
+     * @param array<string, array<string, string>> $words language => word key => text
+     */
+    public function withTypes(array $manifests, array $words = []): self
+    {
+        $joined = clone $this;
+        foreach ($manifests as $manifest) {
+            $type = $manifest['type'] ?? null;
+            if (! is_string($type) || isset($joined->types[$type])) {
+                throw new RuntimeException('structured_content_type_joined_twice');
+            }
+            $joined->types[$type] = self::withParameterSets($manifest, $this->sets);
+        }
+        foreach ($words as $language => $texts) {
+            $joined->ownWords[$language] = [...($joined->ownWords[$language] ?? []), ...$texts];
+        }
+
+        return $joined;
+    }
+
+    /**
+     * The Framework's data shapes a block's data_bindings and runtime states name (composition-blocks data.shapes:
+     * each with its JSON Schema), by name.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function dataShapes(): array
+    {
+        return $this->shapes;
+    }
+
+    /** @return list<string> every type, in the order the contract and the host gave them */
+    public function types(): array
+    {
+        return array_keys($this->types);
+    }
+
     /** @return array<string, mixed>|null */
     public function manifest(mixed $type): ?array
     {
@@ -153,7 +208,7 @@ final class TypeRegistry
         }
         $language = strtolower(explode('-', str_replace('_', '-', $locale))[0]);
         foreach ([$language, 'en'] as $one) {
-            $label = $this->words[$one][$key] ?? null;
+            $label = $this->ownWords[$one][$key] ?? $this->words[$one][$key] ?? null;
             if (is_string($label) && trim($label) !== '') {
                 return $label;
             }

@@ -1,0 +1,94 @@
+# Program blocks
+
+A program block is a block of a page that a package brings: a product card, a list of news, questions and answers.
+The package declares it in `blocks.yaml`; Layout keeps the one registry of them (`Larena\Layout\Blocks\BlockRegistry`),
+checks every declaration against the pinned SIMAI Framework and draws the block on the public site. Architecture:
+larena-specs `docs/architecture/larena-page-assembly.md` §6.5.
+
+## Declaring
+
+`blocks.yaml` in the package root:
+
+```yaml
+blocks:
+  shop.product-card:                 # <package>.<name>; the namespace is the package's name (larena/shop → shop)
+    version: 1.0.0                   # the block's own version: a data field, never part of a name
+    category: smart
+    mode: leaf                       # leaf, or composite with slots
+    profiles: [ui-layout]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema:
+      type: object
+      additionalProperties: false    # props are closed
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 50 }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: {}
+    renderer: { kind: custom-element, name: sf-list-feed }   # a ready SIMAI Framework element
+    assets: []
+    capabilities: [html]
+    catalogue: { group: data, label_key: shop.block.product_card }
+    data_bindings: { item: { shapes: [item] } }
+    server: Larena\Shop\Site\ProductCardBlock               # optional, Larena only
+words:
+  ru: { shop.block.product_card: Карточка товара }
+  en: { shop.block.product_card: Product card }
+```
+
+Every key of a block but `server` is a field of the Framework's type manifest: the block is held to
+`composition-type-manifest.v1.schema.json` of the pinned delivery (`resources/structured-content`, a byte copy named in
+`tests/Fixtures/structured-content-conformance/PIN.json`). `schema` and `schema_version` are added by Layout.
+
+Larena's rules on top of the schema:
+
+| Rule | Problem code |
+|---|---|
+| The type is `<namespace>.<name>`, the namespace is the package's, not a built-in type's (`layout`, `content`, `element`, `form`…) | `type_not_in_namespace`, `namespace_reserved`, `declared_twice` |
+| The view is a ready Framework element: `renderer.kind: custom-element`, an `sf-*` tag. No JavaScript renderer of a package's own, no site block (`composed`) | `renderer_not_framework_element`, `composed_not_a_package_block` |
+| The catalogue names a group (`text, media, elements, layout, page-parts, marketing, data, forms` or the namespace) and a word | `catalogue_group_unknown`, `catalogue_word_missing` |
+| Every word the block names is in the namespace and has an English text in `words` | `word_not_in_namespace`, `word_missing`, `word_invalid` |
+| Data bindings and runtime states name the Framework's data shapes (`data.shapes` of the delivery's `composition-blocks.v1.json`: `item, cards, gallery, section_title, menu, pagination`) | `data_shape_unknown` |
+| Data and props schemas use only the JSON Schema the Framework's renderer reads; props are closed and printable as attributes (no `on…`, `class`, `style`, `id`, `is`, `slot`) | `…_keyword_unsupported`, `props_schema_open`, `prop_name_not_an_attribute` |
+| Variants are valid nodes of the type | `variant_invalid` |
+| `server` names a class implementing `Larena\Layout\Contracts\BlockServerRenderer` | `server_invalid` |
+
+A block that breaks a rule is left out; the file's other blocks stay. `BlockRegistry::problems()` lists what was left
+out (`package:type:code`). A package's mistake never stops a page or the application.
+
+## Registering
+
+Where Layout is installed, the package registers its file when the registry is made (as metrics are registered):
+
+```php
+if (class_exists(\Larena\Layout\Blocks\BlockRegistry::class)) {
+    $this->app->afterResolving(\Larena\Layout\Blocks\BlockRegistry::class,
+        static fn ($blocks) => $blocks->declare('larena/shop', __DIR__.'/../../blocks.yaml'));
+}
+```
+
+Layout's provider gives one `BlockRegistry` and binds `DocumentHtml` and `Renderer` over it, so the site page that
+shows an editor document draws the declared blocks with no change in Root.
+
+## Drawing on the server
+
+- Without `server`, a block is drawn as the Framework's renderer draws a custom element in a browser:
+  `<sf-tag prop="value">slots</sf-tag>`, every value escaped; the element comes to life in the browser.
+- With `server`, Layout calls the owner's class (made by the container) with a `ServerBlock`: type, node id, element,
+  data, props, the drawn slots, the page's language, embedded or not. The answer must be one element of the declared
+  tag (`block_render_invalid` otherwise); an exception is `block_render_failed` and is not told on the page; `null` is
+  `renderer_unavailable`. Each refuses the page whole, as any block a server cannot draw: a page is drawn whole or not
+  at all, and the publication check (`DocumentHtml::notShown()`) names the block by its word.
+- Each such refusal is logged once at error level, `layout_program_block_not_drawn`, with `block`, `package`,
+  `renderer` (the class) and `reason`: `server_unavailable`, `failed` (plus `failure`: the exception's class only),
+  `empty`, `wrong_element`. Nothing of the page, the node or the exception's message is written.
+
+The node is checked against the block's manifest (data, props, slots) before any drawing.
+
+## What is not here yet
+
+- Data for `data_bindings` (the source port: storage, tree, files, program, static) — the next step; `ServerBlock`
+  carries no resolved data yet.
+- The editor's catalogue: `BlockRegistry::manifests()` and `words()` are what a host hands `sf-editor` (`types`,
+  `words`); the editor page does not pass them yet.
+- A check that the `sf-*` tag exists in the installed delivery: Layout has no path to the delivery; the tag is held to
+  the name rule only.

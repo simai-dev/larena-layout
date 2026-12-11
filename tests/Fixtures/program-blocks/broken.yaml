@@ -1,0 +1,56 @@
+# Test fixture of larena/broken: one valid block and one block for each rule a declaration may break.
+blocks:
+  broken.fine:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  other.outside:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.no-version:
+    { category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.own-script:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: registered, name: brokenDraw }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.own-tag:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: broken-widget }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.group:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: shop, label_key: broken.fine } }
+  broken.no-word:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.missing } }
+  broken.shape:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine }, data_bindings: { rows: { shapes: [table] } } }
+  broken.handler:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: { onclick: { type: string } } },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.open-props:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.keyword:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object, anyOf: [{ required: [a] }] }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine } }
+  broken.variant:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: { size: { type: integer, maximum: 3 } } },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine }, variants: [{ id: huge, label_key: broken.fine, props: { size: 9 } }] }
+  broken.server:
+    { version: 1.0.0, category: smart, mode: leaf, profiles: [ui-layout], data_schema: { type: object }, props_schema: { type: object, additionalProperties: false, properties: {} },
+      presentation: { views: [default], presets: [], modifiers: [] }, slots: {}, renderer: { kind: custom-element, name: sf-badge }, assets: [], capabilities: [html],
+      catalogue: { group: data, label_key: broken.fine }, server: stdClass }
+words:
+  en: { broken.fine: Fine, shop.block.stolen: Stolen }

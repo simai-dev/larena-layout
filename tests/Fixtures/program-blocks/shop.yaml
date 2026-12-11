@@ -1,0 +1,48 @@
+# A package's program blocks (test fixture of larena/shop): two blocks, one with a server class of its own.
+blocks:
+  shop.product-card:
+    version: 1.0.0
+    category: smart
+    mode: leaf
+    profiles: [ui-layout, structured-content]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema:
+      type: object
+      additionalProperties: false
+      properties:
+        layout: { type: string, enum: [row, column], default: row }
+        limit: { type: integer, minimum: 1, maximum: 50 }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: {}
+    renderer: { kind: custom-element, name: sf-list-feed }
+    assets: []
+    capabilities: [html]
+    catalogue: { group: data, label_key: shop.block.product_card, icon: shopping_cart }
+    data_bindings: { item: { shapes: [item], required: true, empty_key: shop.block.product_card_empty } }
+    variants:
+      - { id: compact, label_key: shop.block.product_card_compact, props: { layout: column, limit: 3 } }
+    server: ProgramBlocksTestCard
+  shop.promo:
+    version: 1.2.0
+    category: smart
+    mode: composite
+    profiles: [ui-layout]
+    data_schema: { type: object, additionalProperties: false, properties: {} }
+    props_schema: { type: object, additionalProperties: false, properties: { tone: { type: string, enum: [plain, accent] } } }
+    presentation: { views: [default], presets: [], modifiers: [] }
+    slots: { default: { min: 0, max: 10, categories: [content] } }
+    renderer: { kind: custom-element, name: sf-alert-bar }
+    assets: []
+    capabilities: [html]
+    catalogue: { group: shop, also_in: [marketing], label_key: shop.block.promo }
+words:
+  ru:
+    shop.block.product_card: Карточка товара
+    shop.block.product_card_empty: Товар не выбран
+    shop.block.product_card_compact: Компактная
+    shop.block.promo: Акция
+  en:
+    shop.block.product_card: Product card
+    shop.block.product_card_empty: No product chosen
+    shop.block.product_card_compact: Compact
+    shop.block.promo: Promotion

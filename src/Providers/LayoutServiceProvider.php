@@ -7,6 +7,7 @@ namespace Larena\Layout\Providers;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
+use Larena\Layout\Blocks\BlockRegistry;
 use Larena\Layout\Contracts\CompiledPageSnapshotStore;
 use Larena\Layout\Contracts\PageBindingValidator;
 use Larena\Layout\Contracts\PageDescriptorAuthorizationPolicy;
@@ -22,6 +23,8 @@ use Larena\Layout\Runtime\PageDescriptorNormalizer;
 use Larena\Property\Contracts\PropertyContentBlockValidator;
 use Larena\Layout\SiteTemplate\LayoutSettingDefinitions;
 use Larena\Layout\SiteTemplate\SiteTemplateCatalog;
+use Larena\Layout\StructuredContent\DocumentHtml;
+use Larena\Layout\StructuredContent\Renderer;
 use Larena\Property\Runtime\PropertyTypeRegistry;
 use Larena\Setting\Runtime\SettingDefinitionRegistry;
 
@@ -36,6 +39,16 @@ use Larena\Setting\Runtime\SettingDefinitionRegistry;
  * Where Property is installed, the Property type registry checks the blocks of a content@1 value (a site page's
  * blocks) with Layout's block components (PageContentBlockValidator over the host's PageAssemblyDescriptorNormalizer,
  * asked on each check): the container's registry is extended, so Property knows nothing of Layout.
+ *
+ * Program blocks: the container's BlockRegistry is the one registry of the blocks packages declare. A package that
+ * declares blocks registers its file where Layout is installed, as packages register their metrics:
+ *
+ *     if (class_exists(BlockRegistry::class)) {
+ *         $this->app->afterResolving(BlockRegistry::class, static fn (BlockRegistry $blocks) => $blocks->declare('larena/storage', __DIR__.'/../../blocks.yaml'));
+ *     }
+ *
+ * The page drawer (DocumentHtml) and the Renderer the container gives draw those blocks; a block's server class is
+ * made by the container.
  */
 final class LayoutServiceProvider extends ServiceProvider
 {
@@ -68,6 +81,12 @@ final class LayoutServiceProvider extends ServiceProvider
             return new FileCompiledPageSnapshotStore($root, $authorization);
         });
         $this->app->singleton(SiteTemplateCatalog::class);
+        $this->app->singleton(BlockRegistry::class, static fn (Container $app): BlockRegistry => new BlockRegistry(
+            make: static fn (string $class): object => $app->make($class),
+            log: $app->bound(\Psr\Log\LoggerInterface::class) ? $app->make(\Psr\Log\LoggerInterface::class) : null,
+        ));
+        $this->app->bind(Renderer::class, static fn (Container $app): Renderer => new Renderer(blocks: $app->make(BlockRegistry::class)));
+        $this->app->bind(DocumentHtml::class, static fn (Container $app): DocumentHtml => $app->make(BlockRegistry::class)->documents());
         // A site's template and areas are settings, where Setting is installed.
         if (class_exists(SettingDefinitionRegistry::class)) {
             $this->app->afterResolving(SettingDefinitionRegistry::class, static function (SettingDefinitionRegistry $registry, Container $app): void {

@@ -57,5 +57,16 @@ $app = $compose(['snapshots' => ['store' => 'database']]);
 $app->instance(PageDescriptorAuthorizationPolicy::class, $policy);
 assert($app->make(CompiledPageSnapshotStore::class) instanceof PdoCompiledPageSnapshotStore);
 
+// Program blocks: one registry in the container; a package declares its file when the registry is made, and the
+// container's page drawer and Renderer draw its blocks, the block's server class made by the container.
+$app = $compose([]);
+$app->afterResolving(Larena\Layout\Blocks\BlockRegistry::class, static fn (Larena\Layout\Blocks\BlockRegistry $blocks) => $blocks->declare('larena/shop', __DIR__.'/../Fixtures/program-blocks/shop.yaml'));
+$blocks = $app->make(Larena\Layout\Blocks\BlockRegistry::class);
+assert($blocks === $app->make(Larena\Layout\Blocks\BlockRegistry::class) && isset($blocks->manifests()["shop.promo"]));
+$promo = ['schema' => 'simai.composition.document', 'schema_version' => 1, 'id' => 'page', 'profile' => 'ui-layout',
+    'root' => ['id' => 'root', 'type' => 'layout.page', 'slots' => ['default' => [['id' => 'promo', 'type' => 'shop.promo']]]]];
+assert(str_contains($app->make(Larena\Layout\StructuredContent\DocumentHtml::class)->of($promo, true)->html, '<sf-alert-bar></sf-alert-bar>'));
+assert($app->make(Larena\Layout\StructuredContent\Renderer::class)->render(Larena\Layout\StructuredContent\DocumentHtml::objects($promo))->diagnostics === []);
+
 @rmdir($snapshotRoot);
 echo "Layout service provider binding test passed.\n";

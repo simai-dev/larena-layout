@@ -26,6 +26,10 @@
     "resources/structured-content/composition-editor-words.v1.json": {
       "from": "the delivery's ui/distr/core/contracts/composition-editor-words.v1.json, byte for byte (the sha256 is the delivery file's own)",
       "sha256": "ca57dc596ec7aa32e66a7a6815d21a1028f6982c5603faca4f9b039e9f9fd210"
+    },
+    "resources/structured-content/composition-type-manifest.v1.schema.json": {
+      "from": "the delivery's ui/distr/core/contracts/composition-type-manifest.v1.schema.json, byte for byte (the sha256 is the delivery file's own): the schema a package's program block is held to (Blocks\\BlockRegistry)",
+      "sha256": "53f603377124a90a2340ce42453998f65642e0e28b046a4d9c7b5328024389b0"
     }
   },
   "temporary": {
