@@ -83,6 +83,7 @@ final class LayoutServiceProvider extends ServiceProvider
         $this->app->singleton(SiteTemplateCatalog::class);
         $this->app->singleton(BlockRegistry::class, static fn (Container $app): BlockRegistry => new BlockRegistry(
             make: static fn (string $class): object => $app->make($class),
+            log: $app->bound(\Psr\Log\LoggerInterface::class) ? $app->make(\Psr\Log\LoggerInterface::class) : null,
         ));
         $this->app->bind(Renderer::class, static fn (Container $app): Renderer => new Renderer(blocks: $app->make(BlockRegistry::class)));
         $this->app->bind(DocumentHtml::class, static fn (Container $app): DocumentHtml => $app->make(BlockRegistry::class)->documents());

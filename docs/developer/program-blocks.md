@@ -78,6 +78,9 @@ shows an editor document draws the declared blocks with no change in Root.
   tag (`block_render_invalid` otherwise); an exception is `block_render_failed` and is not told on the page; `null` is
   `renderer_unavailable`. Each refuses the page whole, as any block a server cannot draw: a page is drawn whole or not
   at all, and the publication check (`DocumentHtml::notShown()`) names the block by its word.
+- Each such refusal is logged once at error level, `layout_program_block_not_drawn`, with `block`, `package`,
+  `renderer` (the class) and `reason`: `server_unavailable`, `failed` (plus `failure`: the exception's class only),
+  `empty`, `wrong_element`. Nothing of the page, the node or the exception's message is written.
 
 The node is checked against the block's manifest (data, props, slots) before any drawing.
 

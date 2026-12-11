@@ -40,7 +40,7 @@ use Throwable;
  * the Framework draws one: its element, the node's props as attributes, its slots inside. Where the block's package
  * gives a server class (Contracts\BlockServerRenderer), that class draws it instead; its answer must be one element
  * of the declared tag (else block_render_invalid), a failure refuses the page (block_render_failed), and null is
- * renderer_unavailable.
+ * renderer_unavailable; each is also logged with the block, its package and the class (BlockRegistry::report()).
  */
 final class Renderer
 {
@@ -268,24 +268,31 @@ final class Renderer
     {
         $type = Js::string(Js::get($node, 'type'));
         $at = 'node:'.Js::string(Js::get($node, 'id'));
-        if (($this->blocks?->owner($type)['server'] ?? null) !== null) {
-            $server = $this->blocks?->server($type);
+        $blocks = $this->blocks;
+        if ($blocks !== null && ($blocks->owner($type)['server'] ?? null) !== null) {
+            $server = $blocks->server($type);
             if ($server === null) {
+                $blocks->report($type, 'server_unavailable');
+
                 return null;
             }
             $arrays = static fn (mixed $value): array => is_array($decoded = json_decode((string) json_encode($value ?? new stdClass()), true)) ? $decoded : [];
             try {
                 $html = $server->render(new ServerBlock($type, Js::string(Js::get($node, 'id')), $element, $arrays(Js::get($node, 'data')),
                     $arrays(Js::get($node, 'props')), $slots, $this->locale, $this->embedded));
-            } catch (Throwable) {
+            } catch (Throwable $failure) {
+                $blocks->report($type, 'failed', $failure);
                 $this->diagnostics[] = ['code' => 'block_render_failed', 'path' => $at, 'message' => 'The server drawing of '.$type.' failed'];
 
                 return false;
             }
             if ($html === null) {
+                $blocks->report($type, 'empty');
+
                 return null;
             }
             if (preg_match('~\A<'.preg_quote($element, '~').'(?=[\s>])~', $html) !== 1 || ! str_ends_with($html, '</'.$element.'>')) {
+                $blocks->report($type, 'wrong_element');
                 $this->diagnostics[] = ['code' => 'block_render_invalid', 'path' => $at, 'message' => $type.' must be drawn as one '.$element.' element'];
 
                 return false;

@@ -10,6 +10,7 @@ use Larena\Layout\StructuredContent\DocumentHtml;
 use Larena\Layout\StructuredContent\Renderer;
 use Larena\Layout\StructuredContent\TypeRegistry;
 use Larena\Layout\StructuredContent\Validator;
+use Psr\Log\LoggerInterface;
 use stdClass;
 use Symfony\Component\Yaml\Yaml;
 use Throwable;
@@ -111,8 +112,18 @@ final class BlockRegistry
     /** @var array<string, mixed>|null */
     private ?array $schema = null;
 
-    /** @param (Closure(class-string): object)|null $make how a block's server class is made (the container) */
-    public function __construct(private readonly ?TypeRegistry $base = null, ?Closure $make = null, private readonly ?string $schemaPath = null)
+    /** The Framework's own name of the type manifest format, as its schema lists it. */
+    private const string MANIFEST_FORMAT = 'simai.composition.type-manifest';
+
+    /** The reasons a program block is not drawn by its server class, as the log names them. */
+    public const array NOT_DRAWN = ['server_unavailable', 'failed', 'empty', 'wrong_element'];
+
+    /**
+     * @param (Closure(class-string): object)|null $make how a block's server class is made (the container)
+     * @param LoggerInterface|null $log where a block its server class did not draw is told (report())
+     */
+    public function __construct(private readonly ?TypeRegistry $base = null, ?Closure $make = null, private readonly ?string $schemaPath = null,
+        private readonly ?LoggerInterface $log = null)
     {
         $this->make = $make ?? static fn (string $class): object => new $class();
     }
@@ -194,6 +205,19 @@ final class BlockRegistry
         }
 
         return $this->servers[$type];
+    }
+
+    /**
+     * A program block its server class did not draw (the page is refused whole): one log entry naming the block, its
+     * package, the class and the reason — server_unavailable (the class could not be made), failed (it threw; only the
+     * exception's class is told), empty (it answered null), wrong_element (its answer is not one element of the
+     * declared tag). Nothing of the page, the node or the exception's message is written.
+     */
+    public function report(string $type, string $reason, ?Throwable $failure = null): void
+    {
+        $owner = $this->owner($type);
+        $this->log?->error('layout_program_block_not_drawn', ['block' => $type, 'package' => $owner['package'] ?? '',
+            'renderer' => $owner['server'] ?? '', 'reason' => $reason, ...($failure !== null ? ['failure' => $failure::class] : [])]);
     }
 
     /** A page drawer over these types: the Document's blocks, the Framework's and the packages'. */
@@ -326,7 +350,7 @@ final class BlockRegistry
         }
         $server = $entry->server ?? null;
         $manifest = new stdClass();
-        $manifest->schema = 'simai.composition.type-manifest';
+        $manifest->schema = self::MANIFEST_FORMAT;
         $manifest->schema_version = 1;
         $manifest->type = $type;
         foreach (get_object_vars($entry) as $key => $value) {
@@ -569,7 +593,8 @@ final class BlockRegistry
             $path = $this->schemaPath ?? dirname(__DIR__, 2).'/resources/structured-content/composition-type-manifest.v1.schema.json';
             $schema = json_decode((string) @file_get_contents($path), true);
             // Without the schema no block passes: a manifest is never a JSON null.
-            $this->schema = is_array($schema) && ($schema['title'] ?? null) === 'SIMAI Composition Type Manifest v1' ? $schema : ['type' => 'null'];
+            $formats = is_array($schema) ? ($schema['properties']['schema']['enum'] ?? null) : null;
+            $this->schema = is_array($schema) && is_array($formats) && in_array(self::MANIFEST_FORMAT, $formats, true) ? $schema : ['type' => 'null'];
         }
 
         return $this->schema;

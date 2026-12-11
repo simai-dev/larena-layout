@@ -15,6 +15,7 @@
     "illuminate/database": "^13.0",
     "illuminate/support": "^13.0",
     "larena/core": "dev-main",
+    "psr/log": "^3.0",
     "symfony/yaml": "^7.4|^8.0"
   },
   "autoload": {

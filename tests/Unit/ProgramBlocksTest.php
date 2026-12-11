@@ -31,6 +31,23 @@ final class ProgramBlocksTestCard implements BlockServerRenderer
     }
 }
 
+/** The log a host gives: what was written, level, message and context. */
+final class ProgramBlocksTestLog extends Psr\Log\AbstractLogger
+{
+    /** @var list<array{level: mixed, message: string, context: array<array-key, mixed>}> */
+    public array $entries = [];
+
+    public function log($level, string|Stringable $message, array $context = []): void
+    {
+        $this->entries[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+    }
+
+    public function written(): int
+    {
+        return count($this->entries);
+    }
+}
+
 /**
  * Program blocks: packages declare their blocks (blocks.yaml), Layout holds each to the pinned Framework's type
  * manifest schema and to Larena's rules, joins the valid ones to the built-in types and draws them on a page — as the
@@ -68,7 +85,8 @@ function runProgramBlocksTest(): void
     assert(is_array($shapes['cards']['schema'] ?? null) && ($shapes['cards']['schema']['additionalProperties'] ?? null) === false);
 
     // A package's valid file: both blocks join the Framework's types, nothing is left out.
-    $blocks = new BlockRegistry();
+    $log = new ProgramBlocksTestLog();
+    $blocks = new BlockRegistry(log: $log);
     $blocks->declare('larena/shop', $fixtures.'/shop.yaml');
     assert($blocks->problems() === [], json_encode($blocks->problems()));
     $registry = $blocks->types();
@@ -122,6 +140,13 @@ function runProgramBlocksTest(): void
         ProgramBlocksTestCard::$mode = $mode;
         $refused = $documents->of($page([$paragraphNode('p', 'Текст'), $card]), true);
         assert($refused->html === '' && array_column($refused->diagnostics, 'code') === [$code] && $refused->diagnostics[0]['path'] === 'node:card', $mode.' '.json_encode($refused->diagnostics));
+        // Each is logged once, naming the block, its package, the class and the reason; never the page or the message.
+        $entry = array_pop($log->entries);
+        $reason = ['own-markup' => 'wrong_element', 'throw' => 'failed', 'none' => 'empty'][$mode];
+        assert($entry !== null && $entry['level'] === 'error' && $entry['message'] === 'layout_program_block_not_drawn', $mode);
+        assert($entry['context'] === ['block' => 'shop.product-card', 'package' => 'larena/shop', 'renderer' => ProgramBlocksTestCard::class, 'reason' => $reason,
+            ...($mode === 'throw' ? ['failure' => RuntimeException::class] : [])], json_encode($entry['context']));
+        assert(! str_contains((string) json_encode($log->entries), 'shop is closed') && ! str_contains((string) json_encode($entry), 'Текст'));
         assert(! str_contains(json_encode($refused->diagnostics, JSON_UNESCAPED_UNICODE) ?: '', 'the shop is closed'), 'the failure is not told');
         $named = $documents->notShown($page([$card]), 'ru');
         assert($named === [['code' => $code, 'path' => 'node:card', 'node' => 'card', 'type' => 'shop.product-card', 'block' => 'Карточка товара']], json_encode($named, JSON_UNESCAPED_UNICODE));
@@ -129,9 +154,15 @@ function runProgramBlocksTest(): void
     ProgramBlocksTestCard::$mode = 'ok';
 
     // A server class the container cannot make: the block is not drawn, the page says so.
-    $unmade = new BlockRegistry(make: static fn (string $class): object => throw new RuntimeException('no'));
+    $unmadeLog = new ProgramBlocksTestLog();
+    $unmade = new BlockRegistry(make: static fn (string $class): object => throw new RuntimeException('no'), log: $unmadeLog);
     $unmade->declare('larena/shop', $fixtures.'/shop.yaml');
     assert(array_column($unmade->documents()->of($page([$card]), true)->diagnostics, 'code') === ['renderer_unavailable']);
+    assert(array_column($unmadeLog->entries, 'context') === [['block' => 'shop.product-card', 'package' => 'larena/shop', 'renderer' => ProgramBlocksTestCard::class, 'reason' => 'server_unavailable']]);
+    // A block drawn well, or drawn as its element, writes nothing.
+    $before = $log->written();
+    $blocks->documents()->of($page([$card, ['id' => 'promo', 'type' => 'shop.promo']]), true);
+    assert($log->written() === $before);
 
     // A type no package declared is unknown, as before; without the registry a package's block is unknown too.
     $unknown = $documents->of($page([['id' => 'x', 'type' => 'shop.basket']]), true);
