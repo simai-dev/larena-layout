@@ -47,7 +47,7 @@ Larena's rules on top of the schema:
 | The view is a ready Framework element: `renderer.kind: custom-element`, an `sf-*` tag. No JavaScript renderer of a package's own, no site block (`composed`) | `renderer_not_framework_element`, `composed_not_a_package_block` |
 | The catalogue names a group (`text, media, elements, layout, page-parts, marketing, data, forms` or the namespace) and a word | `catalogue_group_unknown`, `catalogue_word_missing` |
 | Every word the block names is in the namespace and has an English text in `words` | `word_not_in_namespace`, `word_missing`, `word_invalid` |
-| Data bindings and runtime states name the Framework's data shapes (`item, cards, gallery, section_title, menu, pagination`) | `data_shape_unknown` |
+| Data bindings and runtime states name the Framework's data shapes (`data.shapes` of the delivery's `composition-blocks.v1.json`: `item, cards, gallery, section_title, menu, pagination`) | `data_shape_unknown` |
 | Data and props schemas use only the JSON Schema the Framework's renderer reads; props are closed and printable as attributes (no `on…`, `class`, `style`, `id`, `is`, `slot`) | `…_keyword_unsupported`, `props_schema_open`, `prop_name_not_an_attribute` |
 | Variants are valid nodes of the type | `variant_invalid` |
 | `server` names a class implementing `Larena\Layout\Contracts\BlockServerRenderer` | `server_invalid` |
@@ -89,5 +89,3 @@ The node is checked against the block's manifest (data, props, slots) before any
   `words`); the editor page does not pass them yet.
 - A check that the `sf-*` tag exists in the installed delivery: Layout has no path to the delivery; the tag is held to
   the name rule only.
-- TEMPORARY: `BlockRegistry::DATA_SHAPES` is a copy of the Framework's shape names, removed when the Framework publishes
-  its data shapes in a contract file.

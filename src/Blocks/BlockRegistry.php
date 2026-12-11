@@ -45,7 +45,8 @@ use Throwable;
  *   of its own in JavaScript (decision 2026-11-10); a site block (composed) is not a package's;
  * - the catalogue names its group (one of the Framework's fixed groups or the namespace) and its word, and every word
  *   a block names is the package's (in its namespace) with an English text in the file;
- * - data bindings and runtime states name the Framework's data shapes;
+ * - data bindings and runtime states name the Framework's data shapes (the delivery's composition-blocks data.shapes,
+ *   read with the built-in types);
  * - data and props schemas use only the JSON Schema the Framework's renderer reads (as the Validator does), props are
  *   closed and printable as an element's attributes (no event handler, class, style, id, is or slot);
  * - variants are valid nodes of the type;
@@ -63,12 +64,6 @@ final class BlockRegistry
 
     /** The Framework's fixed catalogue groups (catalogue.mjs CATALOGUE_GROUPS; the manifest schema names them). */
     public const array GROUPS = ['text', 'media', 'elements', 'layout', 'page-parts', 'marketing', 'data', 'forms'];
-
-    /**
-     * The Framework's data shapes (data.mjs DATA_SHAPES). TEMPORARY: a copy of the names, removed when the Framework
-     * publishes its shapes in a contract file of the delivery; from then on they are read with the manifests.
-     */
-    public const array DATA_SHAPES = ['item', 'cards', 'gallery', 'section_title', 'menu', 'pagination'];
 
     /** The JSON Schema keywords the Framework's renderer reads in data and props (JsonSchema), and annotations. */
     private const array SCHEMA_KEYWORDS = ['oneOf', 'const', 'enum', 'type', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum',
@@ -352,7 +347,7 @@ final class BlockRegistry
 
             return null;
         }
-        $wrong = self::larenaRule($array, $namespace, $words);
+        $wrong = self::larenaRule($array, $namespace, $words, array_keys($base->dataShapes()));
         if ($wrong !== null) {
             $this->problems[] = $at.$wrong;
 
@@ -372,8 +367,9 @@ final class BlockRegistry
      *
      * @param array<string, mixed> $manifest
      * @param array<string, array<string, string>> $words
+     * @param list<string> $shapes the Framework's data shapes (composition-blocks data.shapes)
      */
-    private static function larenaRule(array $manifest, string $namespace, array $words): ?string
+    private static function larenaRule(array $manifest, string $namespace, array $words, array $shapes): ?string
     {
         $renderer = $manifest['renderer'];
         if ($renderer['kind'] !== 'custom-element' || preg_match(self::ELEMENT, (string) $renderer['name']) !== 1) {
@@ -404,7 +400,7 @@ final class BlockRegistry
                 return 'data_binding_target_invalid';
             }
             foreach ($binding['shapes'] as $shape) {
-                if (! in_array($shape, self::DATA_SHAPES, true)) {
+                if (! in_array($shape, $shapes, true)) {
                     return 'data_shape_unknown:'.$shape;
                 }
             }
@@ -412,7 +408,7 @@ final class BlockRegistry
         $runtime = is_array($manifest['runtime'] ?? null) ? $manifest['runtime'] : [];
         foreach (['publishes', 'accepts'] as $side) {
             foreach (is_array($runtime[$side] ?? null) ? $runtime[$side] : [] as $state) {
-                if (! in_array($state['shape'], self::DATA_SHAPES, true)) {
+                if (! in_array($state['shape'], $shapes, true)) {
                     return 'data_shape_unknown:'.$state['shape'];
                 }
             }

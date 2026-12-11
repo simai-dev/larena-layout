@@ -47,6 +47,9 @@ final class TypeRegistry
     /** @var array<string, mixed> the parameter sets of composition-blocks, for the types joined later */
     private array $sets = [];
 
+    /** @var array<string, array<string, mixed>> the Framework's data shapes (composition-blocks data.shapes), by name */
+    private array $shapes = [];
+
     /** @var array<string, array<string, string>> the joined types' words by language (withTypes) */
     private array $ownWords = [];
 
@@ -77,8 +80,10 @@ final class TypeRegistry
             return $data;
         };
         $entries = $read('composition-types.v1.json', 'simai.composition.type-registry')['entries'] ?? null;
-        $sets = $read('composition-blocks.v1.json', 'simai.composition.blocks')['parameter_sets']['sets'] ?? null;
-        if (! is_array($entries) || ! is_array($sets)) {
+        $blocks = $read('composition-blocks.v1.json', 'simai.composition.blocks');
+        $sets = $blocks['parameter_sets']['sets'] ?? null;
+        $shapes = $blocks['data']['shapes'] ?? null;
+        if (! is_array($entries) || ! is_array($sets) || ! is_array($shapes)) {
             throw new RuntimeException('structured_content_types_invalid');
         }
         $types = [];
@@ -92,6 +97,7 @@ final class TypeRegistry
         $registry = new self($types, self::ITEM_PARENTS);
         $registry->directory = rtrim($directory, '/');
         $registry->sets = $sets;
+        $registry->shapes = $shapes;
 
         return $registry;
     }
@@ -151,6 +157,17 @@ final class TypeRegistry
         }
 
         return $joined;
+    }
+
+    /**
+     * The Framework's data shapes a block's data_bindings and runtime states name (composition-blocks data.shapes:
+     * each with its JSON Schema), by name.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function dataShapes(): array
+    {
+        return $this->shapes;
     }
 
     /** @return list<string> every type, in the order the contract and the host gave them */

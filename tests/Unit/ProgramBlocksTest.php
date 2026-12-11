@@ -62,6 +62,11 @@ function runProgramBlocksTest(): void
     assert(in_array('contract_additional_property', $codes([...$paragraph, 'class' => 'x']), true));
     assert(in_array('contract_any_of', $codes(array_diff_key($paragraph, ['schema_version' => 1])), true));
 
+    // The data shapes a binding may name are the delivery's own (composition-blocks data.shapes), each with its schema.
+    $shapes = TypeRegistry::builtIn()->dataShapes();
+    assert(array_keys($shapes) === ['cards', 'gallery', 'item', 'menu', 'pagination', 'section_title'], json_encode(array_keys($shapes)));
+    assert(is_array($shapes['cards']['schema'] ?? null) && ($shapes['cards']['schema']['additionalProperties'] ?? null) === false);
+
     // A package's valid file: both blocks join the Framework's types, nothing is left out.
     $blocks = new BlockRegistry();
     $blocks->declare('larena/shop', $fixtures.'/shop.yaml');
