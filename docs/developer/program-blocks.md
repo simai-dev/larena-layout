@@ -55,6 +55,16 @@ Larena's rules on top of the schema:
 A block that breaks a rule is left out; the file's other blocks stay. `BlockRegistry::problems()` lists what was left
 out (`package:type:code`). A package's mistake never stops a page or the application.
 
+## Seeing them: «Библиотека → Блоки»
+
+`Larena\Layout\Blocks\BlockLibrary` reads the registry for the admin, nothing more: `rows($locale)` gives every block
+a page may hold — the built-in types first, then the packages' blocks — with its name (the editor's word), catalogue
+group (none for a type the catalogue does not offer), package (empty for a built-in type), form of data (`none`,
+`record`, `list` or `tree`, the largest of its bindings' data shapes: a shape with a list is a list, a list whose items
+hold `children` a tree), view (the `sf-*` tag; empty for a built-in type) and server class; `problems()` gives
+`problems()` of the registry taken apart (`package`, `type`, `code`, `detail`). The admin draws them (larena/admin,
+`/admin/library/blocks`).
+
 ## Registering
 
 Where Layout is installed, the package registers its file when the registry is made (as metrics are registered):

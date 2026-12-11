@@ -522,7 +522,10 @@
     "tests/Fixtures/program-blocks/shop.yaml",
     "tests/Fixtures/program-blocks/broken.yaml",
     "tests/Fixtures/program-blocks/unreadable.yaml",
-    "docs/developer/program-blocks.md"
+    "docs/developer/program-blocks.md",
+    "src/Blocks/BlockLibrary.php",
+    "tests/Unit/BlockLibraryTest.php",
+    "tests/Fixtures/block-library/library.yaml"
   ],
   "forbidden_files": [
     "config/*",
