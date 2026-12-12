@@ -25,7 +25,10 @@ use Throwable;
  *
  * The kinds of source (Contracts\CompositionSource) are registered with add(); a binding finds its kind by its
  * `owner` and its source id: one owner may have several kinds (a storage's lists and its trees), each owning its own
- * ids, and the first registered that owns an id answers it. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
+ * ids, and the first registered that owns an id answers it. The Framework's editor names a source it was offered
+ * with the owner `host` (HOST): such a binding's kind is the one whose sources(actor) holds exactly that id for the
+ * person asking, nothing else — a source that is not theirs or not offered stays refused, as any other. canonical()
+ * puts the real owner into a document before it is kept. Every answer is held to the Framework's rules (SourceAnswers) before it leaves: an entry that breaks them is
  * left out, data that is not its shape is an error, never shown. A kind that fails is left out of the answer.
  *
  * A binding is the node's `{owner, ref, target, revision?}`, `ref` the source's id; its settings are the node's
@@ -43,6 +46,9 @@ final class SourcePort
     private const SETTINGS = ['shape', 'preset', 'mapping', 'filter', 'sort', 'limit', 'page_param', 'params', 'empty_text'];
 
     private const BINDING = ['owner', 'ref', 'target', 'revision'];
+
+    /** The owner the Framework's editor writes for a source the host offered (sf-editor, `{owner: "host", ref}`). */
+    public const HOST = 'host';
 
     /** @var list<CompositionSource> in the order they were added */
     private array $kinds = [];
@@ -201,7 +207,7 @@ final class SourcePort
         self::checkBinding($binding);
         self::checkSettings($settings, SourceAnswers::shapeFields($shapes[$shape]));
         $list = is_string($shapes[$shape]['list'] ?? null) ? $shapes[$shape]['list'] : null;
-        $kind = $this->kindFor($binding['owner'], $binding['ref']);
+        $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor);
         if ($kind === null) {
             return ['state' => 'error', 'data' => null];
         }
@@ -298,7 +304,7 @@ final class SourcePort
                 $found[] = $refuse($rejected->reasonCode);
                 continue;
             }
-            $kind = $this->kindFor($binding['owner'], $binding['ref']);
+            $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor);
             if ($kind === null) {
                 $found[] = $refuse('layout_source_not_allowed');
                 continue;
@@ -377,9 +383,66 @@ final class SourcePort
         return array_map(self::sorted(...), $value);
     }
 
-    /** The kind of a binding: of its owner, owning its source id; the first added when two do. */
-    private function kindFor(string $owner, string $source): ?CompositionSource
+    /**
+     * A page's document as it is kept: every block bound with the owner `host` (the editor's word) bound with the real
+     * owner of the source, where the source is one the actor is offered (exactly its id in a kind's sources(actor));
+     * any other binding, and a `host` one naming no source of theirs, is left as it is (refusals() refuses it).
+     *
+     * @param array<array-key, mixed> $document
+     * @return array<array-key, mixed>
+     */
+    public function canonical(string $actor, array $document): array
     {
+        if (! is_array($document['root'] ?? null)) {
+            return $document;
+        }
+        $offered = null;
+        $visit = function (array $node, int $depth) use (&$visit, &$offered, $actor): array {
+            if ($depth > 64) {
+                return $node;
+            }
+            if (is_array($node['bindings'] ?? null)) {
+                foreach ($node['bindings'] as $index => $binding) {
+                    if (! is_array($binding) || ($binding['owner'] ?? null) !== self::HOST || ! is_string($binding['ref'] ?? null)) {
+                        continue;
+                    }
+                    $offered ??= $this->offered($actor);
+                    if (isset($offered[$binding['ref']])) {
+                        $binding['owner'] = $offered[$binding['ref']]->owner();
+                        $node['bindings'][$index] = $binding;
+                    }
+                }
+            }
+            if (is_array($node['slots'] ?? null)) {
+                foreach ($node['slots'] as $slot => $children) {
+                    if (! is_array($children)) {
+                        continue;
+                    }
+                    foreach ($children as $index => $child) {
+                        if (is_array($child)) {
+                            $children[$index] = $visit($child, $depth + 1);
+                        }
+                    }
+                    $node['slots'][$slot] = $children;
+                }
+            }
+
+            return $node;
+        };
+        $document['root'] = $visit($document['root'], 0);
+
+        return $document;
+    }
+
+    /**
+     * The kind of a binding: of its owner, owning its source id; the first added when two do. The owner `host` is the
+     * kind that offers the actor exactly this id, else none.
+     */
+    private function kindFor(string $owner, string $source, string $actor): ?CompositionSource
+    {
+        if ($owner === self::HOST) {
+            return $this->offered($actor)[$source] ?? null;
+        }
         foreach ($this->kinds as $kind) {
             if ($kind->owner() === $owner && $kind->owns($source)) {
                 return $kind;
@@ -387,6 +450,32 @@ final class SourcePort
         }
 
         return null;
+    }
+
+    /**
+     * The sources the actor is offered, by id, with the kind that offers each: the first kind that gives an id it owns,
+     * as sources() answers; a kind that fails offers nothing.
+     *
+     * @return array<string, CompositionSource>
+     */
+    private function offered(string $actor): array
+    {
+        $offered = [];
+        foreach ($this->kinds as $kind) {
+            try {
+                $given = $kind->sources($actor);
+            } catch (Throwable) {
+                continue;
+            }
+            foreach ($given as $source) {
+                $id = $source['id'] ?? null;
+                if (is_string($id) && ! isset($offered[$id]) && $kind->owns($id)) {
+                    $offered[$id] = $kind;
+                }
+            }
+        }
+
+        return $offered;
     }
 
     private function kindOf(string $source): ?CompositionSource

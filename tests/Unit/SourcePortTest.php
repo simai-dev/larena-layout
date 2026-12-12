@@ -375,6 +375,33 @@ function runSourcePortTest(): void
     assert($port->refusals('user:editor', $document($block('m', $menu, ['shape' => 'menu']))) === [], 'the editor keeps a menu of their own');
     assert($codes($port->refusals('user:reader', $document($block('m', $menu, ['shape' => 'menu'])))) !== [], 'a reader does not');
     assert($codes($port->refusals('user:editor', $document($block('m', ['ref' => 'menu:secret'] + $menu, ['shape' => 'menu'])))) !== [], 'nor a menu that is not offered');
+    // The Framework's editor binds a source it was offered with the owner `host`: the kind is the one that offers this
+    // person exactly that id, in the preview, the data and the check of a document alike, and canonical() keeps the
+    // real owner. Another person's source, an id nobody offers or one not quite the offered id stays refused.
+    $hostNews = ['owner' => SourcePort::HOST, 'ref' => 'storage:news', 'target' => 'items'];
+    $hostMenu = ['owner' => SourcePort::HOST, 'ref' => 'menu:pages', 'target' => 'items'];
+    $hosted = $port->preview('user:editor', $hostNews, ['limit' => 5], 'cards');
+    assert(array_column($hosted['items'], 'title') === ['First news', 'Second news'], json_encode($hosted));
+    assert($port->resolve('user:editor', $hostMenu, ['shape' => 'menu'], 'menu')['state'] === 'ready');
+    $listed = $lists->count();
+    foreach (['storage:secret', 'files:x', 'storage:NEWS', 'storage:news ', 'menu:secret'] as $ref) {
+        assert($port->resolve('user:editor', ['ref' => $ref] + $hostNews, [], 'cards')['state'] === 'error', $ref);
+        assert($port->preview('user:editor', ['ref' => $ref] + $hostNews, [], 'cards') === ShapeData::demo($shapes['cards']), $ref);
+        assert($codes($port->refusals('user:editor', $document($block('h', ['ref' => $ref] + $hostNews)))) !== [], $ref);
+    }
+    assert($port->preview('user:reader', $hostNews, [], 'cards') === ShapeData::demo($shapes['cards']), 'not another person\'s source');
+    assert($port->resolve('anonymous', $hostNews, [], 'cards')['state'] === 'error', 'a visitor is offered no source');
+    assert($lists->count() === $listed, 'a source that is not offered is never read');
+    $page = $document($block('h1', $hostNews, ['shape' => 'cards', 'limit' => 5]), $block('h2', $hostMenu, ['shape' => 'menu']),
+        $block('h3', ['ref' => 'storage:secret'] + $hostNews), $block('s', ['owner' => 'section', 'ref' => 'h1#pagination', 'target' => 'pages']));
+    $owners = static fn (array $kept): array => array_map(static fn (array $node): string => $node['bindings'][0]['owner'], $kept['root']['slots']['default'][0]['slots']['default']);
+    assert(array_map(static fn (array $entry): string => $entry['node'].' '.$entry['code'], $port->refusals('user:editor', $page)) === ['h3 layout_source_not_allowed']);
+    assert(array_map(static fn (array $entry): string => $entry['node'], $port->refusals('user:reader', $page)) === ['h1', 'h2', 'h3'], 'a reader keeps none');
+    $kept = $port->canonical('user:editor', $page);
+    assert($owners($kept) === [StorageSource::OWNER, StorageSource::OWNER, SourcePort::HOST, 'section'], json_encode($owners($kept)));
+    assert($kept['root']['slots']['default'][0]['slots']['default'][0]['bindings'][0] === ['owner' => StorageSource::OWNER, 'ref' => 'storage:news', 'target' => 'items']);
+    assert($owners($port->canonical('user:reader', $page)) === [SourcePort::HOST, SourcePort::HOST, SourcePort::HOST, 'section'], 'not offered: left for the check to refuse');
+    assert($port->canonical('user:editor', ['root' => 'x']) === ['root' => 'x'] && $port->canonical('user:editor', []) === []);
     $failing = new SourcePort($types, [new SourcePortTestKind('failing')]);
     assert($codes($failing->refusals('user:editor', $document($block('x', ['owner' => 'test/failing', 'ref' => 'failing:1', 'target' => 'items'])))) !== [], 'a kind that fails offers nothing');
 
