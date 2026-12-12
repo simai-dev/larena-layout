@@ -20,7 +20,8 @@ use Larena\Layout\StructuredContent\Validator;
  * inherited by the same rule.
  *
  * The main region (landmark main, else the region named main) holds the page document's own nodes; no level may set
- * it. Every other region gets the nodes its area resolves to. The marks (which level an area came from, its state and
+ * it. What the layout itself holds in a region is its preset (the theme's ready-made parts, state `preset`): it stands
+ * where no level sets the area, and a level's own version — an empty one too — replaces it. Every other region gets the nodes its area resolves to. The marks (which level an area came from, its state and
  * whether a level above locked it) are answered beside the document, never written into it.
  *
  * It writes nothing and connects to nothing: the caller gives the levels and the page, and draws the answer.
@@ -92,7 +93,12 @@ final class InheritedPageAssembly
             return self::fail($answer, 'layout_without_main', 'The layout '.$layout['ref'].' has no main region for the page');
         }
 
-        foreach ($names as $path) {
+        // What the layout itself holds in a region is its preset (a theme's ready-made parts): it stands where no level
+        // sets the area, and goes where one does.
+        $presets = [];
+        foreach ($names as $name => $path) {
+            $held = self::at($skeleton, $path)['slots']['default'] ?? [];
+            $presets[$name] = is_array($held) && array_is_list($held) ? array_values(array_filter($held, 'is_array')) : [];
             $skeleton = self::fill($skeleton, $path, []);
         }
         $ids = [];
@@ -111,6 +117,10 @@ final class InheritedPageAssembly
             }
             [$nodes, $mark, $refused] = self::resolveArea($name, $place, $levels, $target);
             array_push($answer['refused'], ...$refused);
+            if ($mark['state'] === 'unset' && ($presets[$name] ?? []) !== []) {
+                $nodes = $presets[$name];
+                $mark['state'] = 'preset';
+            }
             $taken = $ids;
             $clash = false;
             self::collectIds($nodes, $taken, $clash);

@@ -172,6 +172,24 @@ function runInheritedPageAssemblyTest(): void
     [$document, $found] = $codes((new InheritedPageAssembly($bad))->assemble($place, 'ru', $page));
     assert($document === null && $found !== [], json_encode($found));
 
+    // The theme's preset: what the layout itself holds in a region stands where no level sets the area (state `preset`);
+    // a level's own version replaces it, an empty one clears it.
+    $themed = inheritedPageAssemblyLayout('themed', ['header' => 'banner', 'main' => 'main', 'footer' => 'contentinfo']);
+    $themed['root']['slots']['regions'][0]['slots']['default'] = inheritedPageAssemblyText('preset-h', 'Шапка темы');
+    $themed['root']['slots']['regions'][2]['slots']['default'] = inheritedPageAssemblyText('preset-f', 'Подвал темы');
+    $withPreset = new InheritedPageAssemblyTestLevels([
+        'site:s1' => ['layout' => 'preset:themed'],
+        'section:/about/' => ['areas' => ['ru' => ['header' => inheritedPageAssemblyText('own-h', 'Своя шапка')]]],
+        'page:/about/team/' => ['areas' => ['ru' => ['footer' => []]]],
+    ], ['preset:themed' => $themed]);
+    $presetAnswer = (new InheritedPageAssembly($withPreset))->assemble($place, 'ru', $page);
+    assert($presetAnswer['problems'] === [], json_encode($presetAnswer['problems']));
+    assert(inheritedPageAssemblyTexts($presetAnswer['document']) === ['header' => ['Своя шапка'], 'main' => ['Команда'], 'footer' => []]);
+    $untouched = new InheritedPageAssemblyTestLevels(['site:s1' => ['layout' => 'preset:themed']], ['preset:themed' => $themed]);
+    $presetOnly = (new InheritedPageAssembly($untouched))->assemble($place, 'ru', $page);
+    assert(inheritedPageAssemblyTexts($presetOnly['document']) === ['header' => ['Шапка темы'], 'main' => ['Команда'], 'footer' => ['Подвал темы']]);
+    assert($presetOnly['areas']['header'] === ['origin' => null, 'origin_ref' => null, 'state' => 'preset', 'locked' => false]);
+
     inheritedPageAssemblyFrameworkCases($layouts['preset:both']);
 }
 
