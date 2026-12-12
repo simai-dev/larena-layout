@@ -38,6 +38,7 @@ $tests = [
     __DIR__ . '/../tests/Unit/ProgramBlocksTest.php',
     __DIR__ . '/../tests/Unit/BlockLibraryTest.php',
     __DIR__ . '/../tests/Unit/SourcePortTest.php',
+    __DIR__ . '/../tests/Unit/LayoutBlocksComparerTest.php',
     __DIR__ . '/../tests/Integration/PageDescriptorPersistenceTest.php',
     __DIR__ . '/../tests/Integration/LayoutArtifactPersistenceTest.php',
     __DIR__ . '/../tests/Integration/FrameworkRecipeSnapshotPersistenceTest.php',
