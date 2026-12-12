@@ -532,10 +532,14 @@
     "src/Sources/ShapeData.php",
     "src/Sources/StorageSource.php",
     "tests/Unit/SourcePortTest.php",
+    "src/Contracts/PageLayoutLevels.php",
+    "src/Runtime/InheritedPageAssembly.php",
+    "tests/Unit/InheritedPageAssemblyTest.php",
     "src/SiteTemplate/LayoutBlocksComparer.php",
     "tests/Unit/LayoutBlocksComparerTest.php",
     "resources/lang/ru/blocks.php",
-    "resources/lang/en/blocks.php"
+    "resources/lang/en/blocks.php",
+    "src/SiteTemplate/SettingPageLayoutLevels.php"
   ],
   "forbidden_files": [
     "config/*",
