@@ -36,6 +36,12 @@ final class InheritedPageAssembly
     ) {
     }
 
+    /** The same assembly over other levels (a host's own over its settings, such as a page's state with a template of its own). */
+    public function withLevels(PageLayoutLevels $levels): self
+    {
+        return new self($levels, $this->types);
+    }
+
     /**
      * @param  list<array{level: string, ref: string}>  $place  From the site down to the target.
      * @param  array<string, mixed>  $page  The published page document for this language.
