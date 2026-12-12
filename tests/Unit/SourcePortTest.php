@@ -89,6 +89,22 @@ final class SourcePortTestMenus implements CompositionSource
     /** @var list<array{string, string, array<string, mixed>}> */
     public array $read = [];
 
+    /** How many times its sources were asked. */
+    private int $asked = 0;
+
+    /**
+     * How many times its sources were asked since the last call; the count starts again.
+     *
+     * @phpstan-impure
+     */
+    public function asked(): int
+    {
+        $asked = $this->asked;
+        $this->asked = 0;
+
+        return $asked;
+    }
+
     public function owner(): string
     {
         return StorageSource::OWNER;
@@ -101,7 +117,9 @@ final class SourcePortTestMenus implements CompositionSource
 
     public function sources(string $actor): array
     {
-        return $actor === 'user:editor' ? [['id' => 'menu:pages', 'label' => 'Pages', 'shapes' => ['menu']]] : [];
+        $this->asked++;
+
+        return $actor === 'user:editor' ? [['id' => 'menu:pages', 'label' => 'Pages', 'shapes' => ['menu']], ['id' => 'menu:tree:news', 'label' => 'News tree', 'shapes' => ['menu']]] : [];
     }
 
     public function fields(string $actor, string $source): array
@@ -366,7 +384,7 @@ function runSourcePortTest(): void
     $port->add($menus);
     $port->add($menus);
     $menu = ['owner' => StorageSource::OWNER, 'ref' => 'menu:pages', 'target' => 'items'];
-    assert(array_column($port->sources('user:editor', 'menu'), 'id') === ['menu:pages'], json_encode($port->sources('user:editor', 'menu')));
+    assert(array_column($port->sources('user:editor', 'menu'), 'id') === ['menu:pages', 'menu:tree:news'], json_encode($port->sources('user:editor', 'menu')));
     assert(array_column($port->sources('user:editor', 'cards'), 'id') === ['storage:news', 'storage:site_node@v1'], 'the lists stay the lists');
     $drawn = $port->drawing('anonymous', ['locale' => 'ru', 'page' => 'record-home'])($menu, ['shape' => 'menu'], 'menu');
     assert($drawn['state'] === 'ready' && $drawn['data']['items'][0]['children'][0]['url'] === '/news', json_encode($drawn));
@@ -384,7 +402,10 @@ function runSourcePortTest(): void
     assert(array_column($hosted['items'], 'title') === ['First news', 'Second news'], json_encode($hosted));
     assert($port->resolve('user:editor', $hostMenu, ['shape' => 'menu'], 'menu')['state'] === 'ready');
     $listed = $lists->count();
-    foreach (['storage:secret', 'files:x', 'storage:NEWS', 'storage:news ', 'menu:secret'] as $ref) {
+    // Only the whole id: not its beginning, not a longer one, not letters that look alike (Cyrillic «е», «о»), not a
+    // tree of a storage that is not offered.
+    foreach (['storage:secret', 'files:x', 'storage:NEWS', 'storage:news ', 'menu:secret', 'storage:new', 'storage:', 'storage:newsx', 'menu:pages/x',
+        "storage:n\u{0435}ws", "st\u{043E}rage:news", 'menu:tree:secret', 'menu:tree:', 'menu:tree:news2'] as $ref) {
         assert($port->resolve('user:editor', ['ref' => $ref] + $hostNews, [], 'cards')['state'] === 'error', $ref);
         assert($port->preview('user:editor', ['ref' => $ref] + $hostNews, [], 'cards') === ShapeData::demo($shapes['cards']), $ref);
         assert($codes($port->refusals('user:editor', $document($block('h', ['ref' => $ref] + $hostNews)))) !== [], $ref);
@@ -402,6 +423,21 @@ function runSourcePortTest(): void
     assert($kept['root']['slots']['default'][0]['slots']['default'][0]['bindings'][0] === ['owner' => StorageSource::OWNER, 'ref' => 'storage:news', 'target' => 'items']);
     assert($owners($port->canonical('user:reader', $page)) === [SourcePort::HOST, SourcePort::HOST, SourcePort::HOST, 'section'], 'not offered: left for the check to refuse');
     assert($port->canonical('user:editor', ['root' => 'x']) === ['root' => 'x'] && $port->canonical('user:editor', []) === []);
+    assert($port->resolve('user:editor', ['ref' => 'menu:tree:news'] + $hostMenu, ['shape' => 'menu'], 'menu')['state'] === 'ready', 'an offered tree');
+    // The offered sources are asked once for a document checked and once for a page drawn, however many `host` blocks.
+    $many = $document(...array_map(static fn (int $index): array => $block('m'.$index, $hostMenu, ['shape' => 'menu']), range(1, 6)));
+    $menus->asked();
+    assert($port->refusals('user:editor', $many) === []);
+    $once = $menus->asked();
+    assert($port->refusals('user:editor', $document($block('m1', $hostMenu, ['shape' => 'menu']))) === []);
+    $single = $menus->asked();
+    assert($once === $single && $once <= 2, 'one document: '.$once.' asks for six blocks, '.$single.' for one');
+    $drawPage = $port->drawing('user:editor');
+    foreach (range(1, 6) as $index) {
+        assert($drawPage($hostMenu, ['shape' => 'menu'], 'menu')['state'] === 'ready');
+    }
+    $drawn = $menus->asked();
+    assert($drawn === 1, 'one page drawn: '.$drawn);
     $failing = new SourcePort($types, [new SourcePortTestKind('failing')]);
     assert($codes($failing->refusals('user:editor', $document($block('x', ['owner' => 'test/failing', 'ref' => 'failing:1', 'target' => 'items'])))) !== [], 'a kind that fails offers nothing');
 
