@@ -533,7 +533,9 @@
     "src/Sources/StorageSource.php",
     "tests/Unit/SourcePortTest.php",
     "src/SiteTemplate/LayoutBlocksComparer.php",
-    "tests/Unit/LayoutBlocksComparerTest.php"
+    "tests/Unit/LayoutBlocksComparerTest.php",
+    "resources/lang/ru/blocks.php",
+    "resources/lang/en/blocks.php"
   ],
   "forbidden_files": [
     "config/*",
