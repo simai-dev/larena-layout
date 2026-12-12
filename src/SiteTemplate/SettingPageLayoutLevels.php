@@ -16,8 +16,11 @@ use Throwable;
  * one level itself holds of `layout.template` and of each `layout.area.<area>` — the value stored at that level's slot,
  * never the resolved one, so InheritedPageAssembly applies the rule itself. Nothing new is stored: only the settings.
  *
- * - layout: `preset:<template>` for the template key the level holds (SiteTemplateCatalog); null when it holds none;
- * - layout_locked / locked: the setting's own lock at that level («Запретить менять ниже», Setting's `locked`);
+ * - layout: `preset:<template>` for the template key the level holds (SiteTemplateCatalog); null when it holds none —
+ *   but the site, which holds the setting's default when it holds nothing (the settings' own default, the level under
+ *   every other); a value that names no template is the default template, as the site draws it;
+ * - layout_locked / locked: the setting's own lock at that level («Запретить менять ниже», Setting's `locked`) — of the
+ *   value the level answers with (the language's own, else the one for every language), as the settings resolve it;
  * - areas: each area the level holds a value for, in the language asked (the language's own value first, else the value
  *   for every language), as nodes; an empty value clears the area; an area the level holds nothing for is left out and
  *   inherits.
@@ -28,6 +31,7 @@ use Throwable;
  * region, each area holding the theme's preset blocks (DocumentationPreset), which act where no level sets the area.
  *
  * Refs: the site `site:<key>` (the site ref itself), a section or a page `<site>#<page id>`; place() builds the chain.
+ * Values are read from the site's cached settings entry (ScopedSettings::kept()): a page render asks no query here.
  */
 final readonly class SettingPageLayoutLevels implements PageLayoutLevels
 {
@@ -79,24 +83,36 @@ final readonly class SettingPageLayoutLevels implements PageLayoutLevels
         }
         $template = $this->stored(LayoutSettingDefinitions::TEMPLATE, $slot);
         if ($template !== null) {
-            $answer['layout'] = is_string($template->value) && $template->value !== '' ? self::PRESET.$template->value : null;
+            $answer['layout'] = self::PRESET.(is_string($template->value) ? $this->templates->find($template->value)['key'] : SiteTemplateCatalog::DEFAULT);
             $answer['layout_locked'] = $template->locked;
+        } elseif ($level === 'site') {
+            $default = $this->settings->definitionOf(LayoutSettingDefinitions::TEMPLATE)?->default;
+            $answer['layout'] = self::PRESET.$this->templates->find($default)['key'];
         }
-        $own = self::slot($level, $ref, $language);
         foreach (SiteTemplateCatalog::AREAS as $area) {
-            $key = LayoutSettingDefinitions::area($area);
-            $general = $this->stored($key, $slot);
-            $localized = $own !== null ? $this->stored($key, $own) : null;
-            $value = $localized ?? $general;
+            $value = $this->held($level, $ref, $language, $area);
             if ($value !== null) {
                 $answer['areas'][$area] = self::nodes($area, $ref, $value->value);
-            }
-            if (($general !== null && $general->locked) || ($localized !== null && $localized->locked)) {
-                $answer['locked'][] = $area;
+                if ($value->locked) {
+                    $answer['locked'][] = $area;
+                }
             }
         }
 
         return $answer;
+    }
+
+    /**
+     * What a level itself keeps for an area, in the language asked: the language's own value, else the value for every
+     * language (as the settings resolve a level); null when it keeps none. The value as stored (content@1).
+     */
+    public function held(string $level, string $ref, string $language, string $area): ?StoredSettingValue
+    {
+        $key = LayoutSettingDefinitions::area($area);
+        $own = self::slot($level, $ref, $language);
+        $slot = self::slot($level, $ref, null);
+
+        return ($own !== null ? $this->stored($key, $own) : null) ?? ($slot !== null ? $this->stored($key, $slot) : null);
     }
 
     public function layout(string $ref): ?array
@@ -182,7 +198,7 @@ final readonly class SettingPageLayoutLevels implements PageLayoutLevels
     private function stored(string $key, SettingSlot $slot): ?StoredSettingValue
     {
         try {
-            return $this->settings->definitionOf($key) === null ? null : $this->settings->stored($key, $slot);
+            return $this->settings->definitionOf($key) === null ? null : $this->settings->kept($key, $slot);
         } catch (Throwable) {
             return null;
         }
