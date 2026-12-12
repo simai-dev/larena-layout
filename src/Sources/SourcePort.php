@@ -200,6 +200,22 @@ final class SourcePort
      */
     public function resolve(string $actor, array $binding, array $settings, string $shape, array $context = []): array
     {
+        $offered = null;
+
+        return $this->read($actor, $binding, $settings, $shape, $context, $offered);
+    }
+
+    /**
+     * resolve() with the actor's offered sources remembered by the caller for as long as it asks (one page drawn).
+     *
+     * @param array<string, mixed> $binding
+     * @param array<string, mixed> $settings
+     * @param array{preview?: bool, locale?: ?string, current_record?: ?string, node?: array<string, string>, page?: ?string} $context
+     * @param array<string, CompositionSource>|null $offered
+     * @return array{state: 'ready'|'empty'|'error', data: mixed}
+     */
+    private function read(string $actor, array $binding, array $settings, string $shape, array $context, ?array &$offered): array
+    {
         $shapes = $this->types->dataShapes();
         if (! isset($shapes[$shape]) || (isset($settings['shape']) && $settings['shape'] !== $shape)) {
             throw new LayoutRejected('layout_source_shape_unknown');
@@ -207,7 +223,7 @@ final class SourcePort
         self::checkBinding($binding);
         self::checkSettings($settings, SourceAnswers::shapeFields($shapes[$shape]));
         $list = is_string($shapes[$shape]['list'] ?? null) ? $shapes[$shape]['list'] : null;
-        $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor);
+        $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor, $offered);
         if ($kind === null) {
             return ['state' => 'error', 'data' => null];
         }
@@ -244,9 +260,12 @@ final class SourcePort
     {
         $context = ['preview' => false] + $context;
 
-        return function (array $binding, array $settings, string $shape) use ($actor, $context): array {
+        // The sources the reader is offered are asked once for the page, not once per `host` block.
+        $offered = null;
+
+        return function (array $binding, array $settings, string $shape) use ($actor, $context, &$offered): array {
             try {
-                return $this->resolve($actor, $binding, $settings, $shape, $context);
+                return $this->read($actor, $binding, $settings, $shape, $context, $offered);
             } catch (Throwable) {
                 return ['state' => 'error', 'data' => null];
             }
@@ -284,6 +303,7 @@ final class SourcePort
         $shapes = $this->types->dataShapes();
         /** @var array<int, array<string, list<string>>> $offered by kind: the shapes of each source id */
         $offered = [];
+        $hosted = null;
         $found = [];
         foreach (self::bindingsOf($document) as $entry) {
             if (isset($kept[$entry['key']])) {
@@ -304,7 +324,7 @@ final class SourcePort
                 $found[] = $refuse($rejected->reasonCode);
                 continue;
             }
-            $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor);
+            $kind = $this->kindFor($binding['owner'], $binding['ref'], $actor, $hosted);
             if ($kind === null) {
                 $found[] = $refuse('layout_source_not_allowed');
                 continue;
@@ -437,11 +457,16 @@ final class SourcePort
     /**
      * The kind of a binding: of its owner, owning its source id; the first added when two do. The owner `host` is the
      * kind that offers the actor exactly this id, else none.
+     *
+     * @param array<string, CompositionSource>|null $offered the actor's offered sources, asked at the first `host` binding
+     *        and remembered by the caller (one document checked, one page drawn)
      */
-    private function kindFor(string $owner, string $source, string $actor): ?CompositionSource
+    private function kindFor(string $owner, string $source, string $actor, ?array &$offered): ?CompositionSource
     {
         if ($owner === self::HOST) {
-            return $this->offered($actor)[$source] ?? null;
+            $offered ??= $this->offered($actor);
+
+            return $offered[$source] ?? null;
         }
         foreach ($this->kinds as $kind) {
             if ($kind->owner() === $owner && $kind->owns($source)) {
