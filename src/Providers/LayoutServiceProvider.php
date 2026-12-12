@@ -113,6 +113,10 @@ final class LayoutServiceProvider extends ServiceProvider
                 }
             });
         }
+        // Two versions of the template and of an area's blocks in words (owner decision 2026-12-12), block by block.
+        if (interface_exists(\Larena\Setting\Contracts\SettingValueComparer::class)) {
+            $this->app->tag([\Larena\Layout\SiteTemplate\LayoutBlocksComparer::class], \Larena\Setting\Runtime\SettingValueDiff::COMPARERS);
+        }
         if (interface_exists(PropertyContentBlockValidator::class)) {
             $this->app->extend(PropertyTypeRegistry::class, static fn (PropertyTypeRegistry $registry, Container $app): PropertyTypeRegistry =>
                 $registry->withContentBlocks(new PageContentBlockValidator(
