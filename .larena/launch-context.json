@@ -535,7 +535,9 @@
     "src/SiteTemplate/LayoutBlocksComparer.php",
     "tests/Unit/LayoutBlocksComparerTest.php",
     "resources/lang/ru/blocks.php",
-    "resources/lang/en/blocks.php"
+    "resources/lang/en/blocks.php",
+    "src/StructuredContent/TableSpans.php",
+    "tests/Unit/TableLookTest.php"
   ],
   "forbidden_files": [
     "config/*",

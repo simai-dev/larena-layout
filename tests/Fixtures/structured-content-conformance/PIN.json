@@ -9,27 +9,27 @@
   "kit_version": "3.1.0",
   "delivery": {
     "note": "The Framework delivery Larena pins (larena/ui resources/sf/runtime-lock.json): its ui.source_revision is the revision above, and its composition modules are that revision's byte for byte. Layout has no path of its own to the installed delivery (it does not depend on larena/ui, and the delivery root there is private to FrameworkPortEdition), so the two contract files are kept here as copies; TypeRegistry::fromContracts() reads the same two files from any directory, the delivery's included. CONTENT_ITEM_PARENTS (builtins.mjs) is in no contract file and stands in TypeRegistry.",
-    "bundle_id": "ui-1528362d8563-chart-105ea59b8819-admin-5e9efe2d552a-editor-dd821b37ecdb-view-ace1f218e26f-registry-398cdd47-exact-git-tree-v2",
-    "ui_release": "ui-1528362d8563",
-    "editor_release": "editor-dd821b37ecdb",
+    "bundle_id": "ui-56abd2750024-chart-105ea59b8819-admin-5e9efe2d552a-editor-a339b751a27f-view-ace1f218e26f-registry-a4be1dbe-exact-git-tree-v2",
+    "ui_release": "ui-56abd2750024",
+    "editor_release": "editor-a339b751a27f",
     "editor_kit": "1.7.0"
   },
   "derived": {
     "resources/structured-content/composition-types.v1.json": {
       "from": "the delivery's ui/distr/core/contracts/composition-types.v1.json, byte for byte (the sha256 is the delivery file's own)",
-      "sha256": "2b94dc1c2f5f6b75bad9b12c35d4d10a80c93e3abc2ae58e65cc4ab069aa75b0"
+      "sha256": "d2cf1a84b010d97d095ba272c6cf3f48b8c233b2a3bf35203f03a9b2b9367293"
     },
     "resources/structured-content/composition-blocks.v1.json": {
       "from": "the delivery's ui/distr/core/contracts/composition-blocks.v1.json, byte for byte (the sha256 is the delivery file's own)",
-      "sha256": "56e344bba29fd32dd062e4514b51cd54734ca33b8f3346c73fa36dcdfb5deed7"
+      "sha256": "676b44ede15dbe7b9ae9c70e689c920f4a71490be9f283379bf117bf32911918"
     },
     "resources/structured-content/composition-editor-words.v1.json": {
       "from": "the delivery's ui/distr/core/contracts/composition-editor-words.v1.json, byte for byte (the sha256 is the delivery file's own)",
-      "sha256": "ca57dc596ec7aa32e66a7a6815d21a1028f6982c5603faca4f9b039e9f9fd210"
+      "sha256": "cfe383325efa4b61c4ebda0ad2420ce34e74f4cb0dad7a3850e89f79c2d77e4c"
     },
     "resources/structured-content/composition-type-manifest.v1.schema.json": {
       "from": "the delivery's ui/distr/core/contracts/composition-type-manifest.v1.schema.json, byte for byte (the sha256 is the delivery file's own): the schema a package's program block is held to (Blocks\\BlockRegistry)",
-      "sha256": "53f603377124a90a2340ce42453998f65642e0e28b046a4d9c7b5328024389b0"
+      "sha256": "3b9f92638c75bf76dd4d238880c450a4adf4efab5da60d2645dd2e95ab5d7b49"
     }
   },
   "temporary": {
