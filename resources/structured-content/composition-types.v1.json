@@ -5948,6 +5948,43 @@
             "maxItems": 1000,
             "minItems": 1,
             "type": "array"
+          },
+          "spans": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "column": {
+                  "maximum": 49,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "columns": {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "row": {
+                  "maximum": 999,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "rows": {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "row",
+                "column",
+                "rows",
+                "columns"
+              ],
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "type": "array"
           }
         },
         "required": [
@@ -5989,6 +6026,12 @@
               "none"
             ]
           },
+          "look": {
+            "enum": [
+              "frame",
+              "stripe"
+            ]
+          },
           "widths": {
             "items": {
               "maximum": 100,
@@ -6010,7 +6053,58 @@
       "schema_version": 1,
       "slots": {},
       "type": "content.table",
-      "version": "1.3.0"
+      "variants": [
+        {
+          "data": {
+            "rows": [
+              [
+                [],
+                [],
+                []
+              ],
+              [
+                [],
+                [],
+                []
+              ],
+              [
+                [],
+                [],
+                []
+              ]
+            ]
+          },
+          "id": "frame",
+          "label_key": "sf.composition.catalogue.variant.content_table.frame"
+        },
+        {
+          "data": {
+            "rows": [
+              [
+                [],
+                [],
+                []
+              ],
+              [
+                [],
+                [],
+                []
+              ],
+              [
+                [],
+                [],
+                []
+              ]
+            ]
+          },
+          "id": "stripe",
+          "label_key": "sf.composition.catalogue.variant.content_table.stripe",
+          "props": {
+            "look": "stripe"
+          }
+        }
+      ],
+      "version": "1.4.0"
     },
     {
       "assets": [
@@ -8673,6 +8767,11 @@
               "editorjs",
               "html"
             ]
+          },
+          "text": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
@@ -8706,7 +8805,7 @@
       "schema_version": 1,
       "slots": {},
       "type": "content.foreign",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "assets": [
