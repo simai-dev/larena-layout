@@ -1,4 +1,165 @@
 {
+  "block_standard": {
+    "conversions": {
+      "field": "converts_to",
+      "keys": [
+        "type",
+        "map",
+        "losses",
+        "content_lost"
+      ],
+      "losses": [
+        "formatting",
+        "children"
+      ],
+      "max": 50,
+      "place_address": "slot:<name>"
+    },
+    "field_kinds": [
+      {
+        "constraints": {
+          "allowed": [
+            "inline",
+            "min_length",
+            "max_length",
+            "required",
+            "enter",
+            "view"
+          ],
+          "required": [
+            "inline"
+          ]
+        },
+        "empty": {
+          "plain": "",
+          "rich": []
+        },
+        "item_fields": false,
+        "kind": "text-run",
+        "marks": [
+          "data-sf-composition-field"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "text",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      },
+      {
+        "constraints": {
+          "allowed": [
+            "min",
+            "max"
+          ],
+          "required": [
+            "max"
+          ]
+        },
+        "empty": "min items, each the item blank",
+        "item_fields": true,
+        "kind": "list",
+        "marks": [
+          "data-sf-composition-item",
+          "data-sf-composition-field"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "list",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      },
+      {
+        "constraints": {
+          "allowed": [
+            "min_rows",
+            "max_rows",
+            "min_columns",
+            "max_columns",
+            "header",
+            "header_prop",
+            "cell"
+          ],
+          "required": [
+            "max_rows",
+            "max_columns",
+            "cell"
+          ]
+        },
+        "empty": "min_rows rows of min_columns empty cells (at least one of each)",
+        "item_fields": false,
+        "kind": "table",
+        "marks": [
+          "data-sf-composition-table"
+        ],
+        "match": {
+          "choices": "forbidden",
+          "property": [
+            {
+              "type": "table",
+              "version": 1
+            }
+          ]
+        },
+        "version": 1
+      }
+    ],
+    "marks": {
+      "field": "data-sf-composition-field",
+      "item": "data-sf-composition-item",
+      "slot": "data-sf-composition-slot",
+      "table": "data-sf-composition-table"
+    },
+    "places": {
+      "accepts": [
+        "none",
+        "any"
+      ],
+      "depth": "1..16, levels of the block's own type inside each other",
+      "exclude": "type names",
+      "role": [
+        "body"
+      ]
+    },
+    "quick": {
+      "field": "quick",
+      "max": 5,
+      "min": 3
+    },
+    "render_option": "editing",
+    "table": {
+      "header": [
+        "row",
+        "column",
+        "both",
+        "none"
+      ]
+    },
+    "text": {
+      "enter": [
+        "next",
+        "newline",
+        "split"
+      ],
+      "inline": [
+        "plain",
+        "rich"
+      ],
+      "view": [
+        "text",
+        "drawn"
+      ]
+    }
+  },
   "catalogue": {
     "also_in": {
       "content.divider": [
@@ -643,7 +804,7 @@
       },
       "kind": "custom-element",
       "manifest": "smart.badge",
-      "version": "1.9.0"
+      "version": "1.9.1"
     },
     "sf-button": {
       "inputs": {
@@ -864,7 +1025,7 @@
       },
       "kind": "custom-element",
       "manifest": "smart.button",
-      "version": "1.18.3"
+      "version": "1.20.0"
     },
     "sf-button-icon": {
       "inputs": {
@@ -1974,7 +2135,7 @@
                 "container": "bg-surface-container",
                 "primary": "bg-primary-container",
                 "secondary": "bg-secondary-container",
-                "surface": "bg-surface",
+                "surface": "bg-surface-area",
                 "tertiary": "bg-tertiary-container"
               }
             }
@@ -2288,7 +2449,7 @@
               {
                 "part": "content",
                 "values": {
-                  "narrow": "max-w-prose m-inline-auto"
+                  "narrow": "measure m-inline-auto"
                 }
               }
             ]

@@ -662,34 +662,114 @@ final class Renderer
         $data = Js::get($node, 'data');
         $props = Js::get($node, 'props');
         $rows = Js::get($data, 'rows');
-        $rows = is_array($rows) ? $rows : [];
+        $rows = is_array($rows) ? array_values($rows) : [];
         $header = Js::get($props, 'header') ?? 'row';
         $headRow = $header === 'row' || $header === 'both';
         $headColumn = $header === 'column' || $header === 'both';
         $align = Js::get($props, 'align');
         $align = is_array($align) ? $align : [];
+        $stripe = Js::get($props, 'look') === 'stripe';
+        // Merged cells (content.table 1.4.0): the spans that stand, each on its anchor cell; the cells they cover are
+        // not drawn.
+        $spans = TableSpans::of($rows, Js::get($data, 'spans'), $headRow)['spans'];
+        $anchors = [];
+        $covered = [];
+        foreach ($spans as $span) {
+            $anchors[$span['row'].':'.$span['column']] = $span;
+            for ($at = 0; $at < $span['rows'] * $span['columns']; $at++) {
+                $key = ($span['row'] + intdiv($at, $span['columns'])).':'.($span['column'] + $at % $span['columns']);
+                if ($at > 0) {
+                    $covered[$key] = true;
+                }
+            }
+        }
+        $width = max([0, ...array_map(static fn (mixed $cells): int => is_array($cells) ? count($cells) : 0, $rows)]);
+        // A table whose cells span writes the cell marks the table utilities read (C467): where a cell stands is no
+        // longer its place in its row.
+        $marked = $spans !== [];
+        $count = count($rows);
+        $cellMarks = static function (int $rowIndex, int $column, ?array $span) use ($marked, $width, $count): string {
+            if (! $marked) {
+                return '';
+            }
+            $words = [];
+            if ($column === 0) {
+                $words[] = 'first';
+            }
+            if ($column + ($span['columns'] ?? 1) === $width) {
+                $words[] = 'last';
+            }
+            if ($column % 2 === 1) {
+                $words[] = 'even';
+            }
+            if ($rowIndex + ($span['rows'] ?? 1) === $count) {
+                $words[] = 'bottom';
+            }
+
+            return ' data-sf-cell="'.implode(' ', $words).'"';
+        };
         // The frame sets every cell to the start; a column set otherwise says so on its cells with the text-align
         // utility class, never a style attribute, so the HTML stays within a strict CSP.
         $cellStyle = static fn (int $index): string => ($align[$index] ?? null) === 'center' || ($align[$index] ?? null) === 'end' ? ' class="text-'.$align[$index].'"' : '';
-        $cell = static fn (mixed $content, int $index, string $tag, ?string $scope): string => '<'.$tag.($scope !== null ? ' scope="'.$scope.'"' : '').$cellStyle($index).'>'.InlineContent::render($content).'</'.$tag.'>';
-        $row = static function (mixed $cells, bool $inHead) use ($cell, $headColumn): string {
+        $cell = static function (mixed $content, int $rowIndex, int $index, string $tag, ?string $scope) use ($anchors, $cellStyle, $cellMarks): string {
+            $span = $anchors[$rowIndex.':'.$index] ?? null;
+            $extent = (($span['columns'] ?? 1) > 1 ? ' colspan="'.$span['columns'].'"' : '').(($span['rows'] ?? 1) > 1 ? ' rowspan="'.$span['rows'].'"' : '');
+
+            return '<'.$tag.($scope !== null ? ' scope="'.$scope.'"' : '').$extent.$cellStyle($index).$cellMarks($rowIndex, $index, $span).'>'.InlineContent::render($content).'</'.$tag.'>';
+        };
+        $row = static function (mixed $cells, int $rowIndex, bool $inHead) use ($cell, $headColumn, $covered): string {
             $out = '';
-            foreach (is_array($cells) ? $cells : [] as $index => $content) {
+            foreach (is_array($cells) ? array_values($cells) : [] as $index => $content) {
+                if (isset($covered[$rowIndex.':'.$index])) {
+                    continue;
+                }
                 $out .= $inHead
-                    ? $cell($content, $index, 'th', 'col')
-                    : ($headColumn && $index === 0 ? $cell($content, $index, 'th', 'row') : $cell($content, $index, 'td', null));
+                    ? $cell($content, $rowIndex, $index, 'th', 'col')
+                    : ($headColumn && $index === 0 ? $cell($content, $rowIndex, $index, 'th', 'row') : $cell($content, $rowIndex, $index, 'td', null));
             }
 
             return '<tr>'.$out.'</tr>';
         };
         $caption = is_array(Js::get($data, 'caption')) ? '<caption>'.InlineContent::render(Js::get($data, 'caption')).'</caption>' : '';
-        $head = $headRow ? '<thead>'.$row($rows[0] ?? [], true).'</thead>' : '';
+        $head = $headRow ? '<thead>'.$row($rows[0] ?? [], 0, true).'</thead>' : '';
+        $first = $headRow ? 1 : 0;
         $body = '';
-        foreach ($headRow ? array_slice($rows, 1) : $rows as $cells) {
-            $body .= $row($cells, false);
+        if ($marked) {
+            // Each band of rows that a row span ties together is a tbody of its own, odd or even, so a stripe and the
+            // row under the pointer take the band whole and a merged cell never stands half on a stripe.
+            $band = 0;
+            for ($start = $first; $start < $count;) {
+                $end = $start;
+                for ($at = $start; $at <= $end; $at++) {
+                    foreach ($spans as $span) {
+                        if ($span['row'] === $at) {
+                            $end = max($end, $at + $span['rows'] - 1);
+                        }
+                    }
+                }
+                $drawn = '';
+                for ($at = $start; $at <= $end; $at++) {
+                    $drawn .= $row($rows[$at], $at, false);
+                }
+                $body .= '<tbody data-sf-band="'.($band % 2 === 0 ? 'odd' : 'even').'">'.$drawn.'</tbody>';
+                $band++;
+                $start = $end + 1;
+            }
+        } else {
+            $drawn = '';
+            for ($at = $first; $at < $count; $at++) {
+                $drawn .= $row($rows[$at], $at, false);
+            }
+            $body = $drawn !== '' ? '<tbody>'.$drawn.'</tbody>' : '';
+        }
+        $table = $caption.$head.$body;
+        // No frame, with stripes (content.table 1.4.0, owner 2026-12-12): the look Docara gives its tables, in a block
+        // that scrolls sideways when the columns do not fit; the table's own margin is the flow's gap.
+        if ($stripe) {
+            return '<div class="overflow-x-auto"'.self::id($node).'><table class="table table-stripe m-0">'.$table.'</table></div>';
         }
 
-        return '<div class="table-frame"'.self::id($node).'><table class="table">'.$caption.$head.($body !== '' ? '<tbody>'.$body.'</tbody>' : '').'</table></div>';
+        return '<div class="table-frame"'.self::id($node).'><table class="table">'.$table.'</table></div>';
     }
 
     private static function image(mixed $data): string
