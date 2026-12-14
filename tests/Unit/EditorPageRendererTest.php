@@ -77,7 +77,7 @@ function runEditorPageRendererTest(): void
     $section = static fn (array $props): array => $page([['id' => 's', 'type' => 'layout.section', 'props' => $props, 'slots' => ['default' => [$p('p', 'Hi')]]]]);
     assert($drawn($section([])) === '<main data-sf-composition-id="root"><section class="p-y-8" data-sf-composition-id="s"><div class="container m-inline-auto" data-sf-composition-part="frame">'
         .'<div class="flex flex-col gap-y-3" data-sf-composition-part="content"><p data-sf-composition-id="p">Hi</p></div></div></section></main>', $drawn($section([])));
-    $has($drawn($section(['width' => 'narrow'])), '<div class="flex flex-col gap-y-3 max-w-prose m-inline-auto" data-sf-composition-part="content">');
+    $has($drawn($section(['width' => 'narrow'])), '<div class="flex flex-col gap-y-3 measure m-inline-auto" data-sf-composition-part="content">');
     $has($drawn($section(['width' => 'wide'])), '<section class="p-y-8 max-container-7" data-sf-composition-id="s">');
     $has($drawn($section(['width' => 'wide', 'padding_y' => 2])), '<section class="p-y-2 max-container-7"');
     $has($drawn($section(['width' => 'full'])), '<section class="p-y-8" data-sf-composition-id="s"><p data-sf-composition-id="p">Hi</p></section>');
@@ -113,7 +113,7 @@ function runEditorPageRendererTest(): void
         ['id' => 'g', 'type' => 'layout.grid', 'slots' => ['default' => [$p('g1', 'First'), $p('g2', 'Second')]]],
         ['id' => 'sp', 'type' => 'layout.spacer'],
     ]]]]));
-    $has($inside, '<div data-sf-composition-id="c"><div class="container m-inline-auto container-flush" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 max-w-prose m-inline-auto" data-sf-composition-part="content">',
+    $has($inside, '<div data-sf-composition-id="c"><div class="container m-inline-auto container-flush" data-sf-composition-part="frame"><div class="flex flex-col gap-y-3 measure m-inline-auto" data-sf-composition-part="content">',
         '<div data-sf-composition-id="g"><div class="grid grid-col-3 gap-5" data-sf-composition-part="content"><div class="min-w-0">',
         '<div class="p-top-6" aria-hidden="true" data-sf-composition-id="sp"></div>');
 
@@ -143,7 +143,7 @@ function runEditorPageRendererTest(): void
         '<span data-sf-field="who">Filled &lt;in&gt;</span>', 'data-sf-field="when" data-sf-field-missing=""', '<li data-sf-composition-id="l1">An item</li>',
         '<blockquote data-sf-composition-id="q">', 'echo &quot;&lt;b&gt;&quot;;', '<table class="table">', 'text-end', '<img src="https://example.test/a.png" alt="A picture"',
         'Its caption', 'https://example.test/b.png', 'Next to it', 'An alert', 'A card', 'In a card', 'More', 'Opened', 'On a tab', 'In a step', 'The price list',
-        'Stored words', 'max-w-prose');
+        'Stored words', 'measure m-inline-auto');
     foreach (['<script', 'onclick', 'style="', '<main'] as $gone) {
         assert(! str_contains($answer->html, $gone), $gone);
     }

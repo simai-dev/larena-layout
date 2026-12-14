@@ -466,6 +466,15 @@ final class Validator
                     $this->push('table_widths_count', $path.'.props.widths', 'A table of '.$columns.' columns takes '.$columns.' widths, one per column');
                 }
             }
+            // Merged cells (content.table 1.4.0): each span inside the table, apart from the others and from the head
+            // row, over empty cells only.
+            $spans = Js::get($data, 'spans');
+            if ($type === 'content.table' && is_array($spans) && is_array($rows)) {
+                $header = Js::get(Js::get($node, 'props'), 'header') ?? 'row';
+                foreach (TableSpans::of($rows, $spans, $header === 'row' || $header === 'both')['problems'] as $problem) {
+                    $this->push($problem['code'], $path.'.data.spans['.$problem['index'].']', $problem['message']);
+                }
+            }
             // A signature or a seal is a picture: an address by the URL rule or a media reference; never bytes.
             $parties = Js::get($data, 'parties');
             if ($type === 'content.signatures' && is_array($parties)) {
