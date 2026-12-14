@@ -14,7 +14,7 @@ use Larena\Setting\Runtime\SettingValueDiff;
 // their ids: added, removed, moved (from where to where), changed (which fields, «было → стало»); never the stored form.
 
 (static function (): void {
-    $comparer = new LayoutBlocksComparer();
+    $comparer = new LayoutBlocksComparer(LayoutBlocksComparer::packageWords('ru'));
     $area = new SettingDefinition(LayoutSettingDefinitions::area('header'), 'larena/layout', 'larena-layout::settings.areas.header', 'appearance', 'content', 'site',
         levels: ['site', 'section', 'page'], lockable: true, localized: true, visitorVisible: true);
     $template = new SettingDefinition(LayoutSettingDefinitions::TEMPLATE, 'larena/layout', 'larena-layout::settings.template', 'appearance', 'choice', 'site',
@@ -39,7 +39,7 @@ use Larena\Setting\Runtime\SettingValueDiff;
         'removed:4→-:+7 495 000',
         'added:-→1:Скидки',
         'moved:3→2:Поиск',
-        'changed:2→4:Меню:changed depth=1→2,added sticky=→✓',
+        'changed:2→4:Меню:changed Уровней=1→2,added Настройка блока=→✓',
     ], json_encode($read($rows), JSON_UNESCAPED_UNICODE));
     assert($rows[0]->label === 'larena-layout::settings.areas.header', 'the caption is the setting\'s own');
 
@@ -48,10 +48,11 @@ use Larena\Setting\Runtime\SettingValueDiff;
     assert($read($comparer->compare($area, [$logo, $menu], [$banner, $logo, $menu])) === ['added:-→1:Скидки']);
     // Only a field changed: the block stays where it is.
     $phoneNew = ['id' => 'b-phone', 'type' => 'text', 'params' => ['body' => '<p>+7 495 111</p>']];
-    assert($read($comparer->compare($area, [$logo, $phone], [$logo, $phoneNew])) === ['changed:2→2:+7 495 111:changed body=+7 495 000→+7 495 111']);
+    assert($read($comparer->compare($area, [$logo, $phone], [$logo, $phoneNew])) === ['changed:2→2:+7 495 111:changed Текст=+7 495 000→+7 495 111']);
     // A block's type changed under the same id.
-    $retyped = ['id' => 'b-search', 'type' => 'site.search-wide', 'params' => ['title' => 'Поиск']];
-    assert($read($comparer->compare($area, [$search], [$retyped])) === ['changed:1→1:Поиск:changed type=site.search→site.search-wide']);
+    $asText = ['id' => 'b-search', 'type' => 'larena.text', 'params' => ['title' => 'Поиск']];
+    $asMenu = ['id' => 'b-search', 'type' => 'larena.menu', 'params' => ['title' => 'Поиск']];
+    assert($read($comparer->compare($area, [$asText], [$asMenu])) === ['changed:1→1:Поиск:changed Вид блока=Текст→Меню']);
     // Nothing set before (the area inherited): every block is added; set to none: every block is removed.
     assert($read($comparer->compare($area, null, [$logo, $menu])) === ['added:-→1:Логотип', 'added:-→2:Меню']);
     assert($read($comparer->compare($area, [$logo], [])) === ['removed:1→-:Логотип']);
@@ -62,11 +63,42 @@ use Larena\Setting\Runtime\SettingValueDiff;
     $plainB = ['type' => 'site.logo', 'params' => []];
     $plainA2 = ['type' => 'text', 'params' => ['body' => 'Первый, исправленный']];
     assert($read($comparer->compare($area, [$plainA, $plainB], [$plainB, $plainA])) === ['moved:1→2:Первый']);
-    assert($read($comparer->compare($area, [$plainA, $plainB], [$plainA2, $plainB])) === ['changed:1→1:Первый, исправленный:changed body=Первый→Первый, исправленный']);
+    assert($read($comparer->compare($area, [$plainA, $plainB], [$plainA2, $plainB])) === ['changed:1→1:Первый, исправленный:changed Текст=Первый→Первый, исправленный']);
     // An empty block's fields filled in read as fields added, not as a list.
     $filled = ['type' => 'site.logo', 'params' => ['size' => 'l']];
     $rowsFilled = $comparer->compare($area, [['id' => 'x', 'type' => 'site.logo', 'params' => []]], [['id' => 'x'] + $filled]);
-    assert($read($rowsFilled) === ['changed:1→1:site.logo:added size=→l'], json_encode($read($rowsFilled), JSON_UNESCAPED_UNICODE));
+    assert($read($rowsFilled) === ['changed:1→1:Блок:added Размер=→l'], json_encode($read($rowsFilled), JSON_UNESCAPED_UNICODE));
+
+    // The fields read by the captions of the block's description (review of 2026-12-12): a choice by its values'
+    // captions, a list's items by theirs, the list's conditions as one row; never a stored name.
+    $menuA = ['type' => 'larena.menu', 'version' => 1, 'params' => ['title' => 'Разделы', 'root' => 'top', 'depth' => 1, 'source' => 'manual',
+        'links' => [['title' => 'Главная', 'url' => '/']]]];
+    $menuB = ['type' => 'larena.menu', 'version' => 1, 'params' => ['title' => 'Разделы', 'root' => 'current', 'depth' => 1, 'source' => 'manual',
+        'links' => [['title' => 'Главная', 'url' => '/home']]]];
+    $menuRows = $comparer->compare($area, [$menuA], [$menuB]);
+    $menuText = json_encode($read($menuRows), JSON_UNESCAPED_UNICODE);
+    assert(str_contains($menuText, 'Какие страницы=С верхнего уровня сайта→Под показанной страницей'), $menuText);
+    assert(str_contains($menuText, 'Ссылки'), $menuText);
+    // A link changed reads as the link by its name, removed and added under «Ссылки».
+    assert($menuRows[0]->fields[1]->label === 'Ссылки' && $menuRows[0]->fields[1]->item === 'Главная');
+    $listA = ['type' => 'larena.list', 'version' => 1, 'params' => ['target' => 'storage:news', 'query' => ['sort' => [['field' => 'date']]]]];
+    $listB = ['type' => 'larena.list', 'version' => 1, 'params' => ['target' => 'storage:news', 'query' => ['sort' => [['field' => 'title']]]]];
+    $listRows = $comparer->compare($area, [$listA], [$listB]);
+    assert($read($listRows) === ['changed:1→1:Список записей:changed Отбор записей=заданы→изменены'], json_encode($read($listRows), JSON_UNESCAPED_UNICODE));
+    $stored = ['body', 'title', 'root', 'depth', 'source', 'links', 'query', 'target', 'sticky', 'size', 'type', 'url', 'sort', 'field'];
+    $labels = static function (array $rows) use (&$labels): array {
+        $found = [];
+        foreach ($rows as $row) {
+            $found[] = $row->label;
+            array_push($found, ...$labels($row->fields));
+        }
+
+        return $found;
+    };
+    foreach ([$rows, $menuRows, $listRows, $rowsFilled] as $set) {
+        assert(array_intersect($labels($set), $stored) === [], json_encode($labels($set), JSON_UNESCAPED_UNICODE));
+    }
+    assert((new LayoutBlocksComparer(LayoutBlocksComparer::packageWords('en')))->compare($area, [$menuA], [$menuB])[0]->fields[0]->label === 'Which pages');
 
     // The template is a choice: «было → стало» by its options' labels.
     $choice = $comparer->compare($template, 'default', 'docs', ['options' => [['value' => 'default', 'label' => 'Обычный'], ['value' => 'docs', 'label' => 'Документация']]]);

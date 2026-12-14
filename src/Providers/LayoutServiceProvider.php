@@ -115,6 +115,13 @@ final class LayoutServiceProvider extends ServiceProvider
         }
         // Two versions of the template and of an area's blocks in words (owner decision 2026-12-12), block by block.
         if (interface_exists(\Larena\Setting\Contracts\SettingValueComparer::class)) {
+            // The blocks and their fields read by the captions of their description, in the reader's language.
+            $this->app->bind(\Larena\Layout\SiteTemplate\LayoutBlocksComparer::class, static fn (Container $app): \Larena\Layout\SiteTemplate\LayoutBlocksComparer
+                => new \Larena\Layout\SiteTemplate\LayoutBlocksComparer(static function (string $key) use ($app): ?string {
+                    $text = $app->make('translator')->get($key);
+
+                    return is_string($text) && $text !== '' && $text !== $key ? $text : null;
+                }));
             $this->app->tag([\Larena\Layout\SiteTemplate\LayoutBlocksComparer::class], \Larena\Setting\Runtime\SettingValueDiff::COMPARERS);
         }
         if (interface_exists(PropertyContentBlockValidator::class)) {
