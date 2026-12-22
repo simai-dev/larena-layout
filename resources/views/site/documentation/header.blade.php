@@ -21,4 +21,39 @@
         @if (is_array($docs['reader'] ?? null))@include('larena-layout::site.documentation.reader', ['reader' => $docs['reader']])@endif
     </div>
 </sf-header-site>
+{{-- The Framework holds one row for the bar until its code arrives. On a phone the brand's text wraps beside the menu button
+     and the tools, and the page would jump down when the bar is drawn (T-045): this script measures that row once, before the
+     first paint, and tells the Framework its height (--sf-site-header-block-size) until the bar stands in its own style. --}}
+<script>
+(() => {
+    const bar = document.currentScript.previousElementSibling;
+    if (!matchMedia('(max-width: 43.99rem)').matches || bar.matches(':defined')) { return; }
+    const size = 'var(--sf-ui-1--control-height)';
+    const make = (style, text = '') => Object.assign(document.createElement('div'), {style: 'box-sizing: border-box; flex: none; ' + style, textContent: text});
+    const row = make('display: flex; align-items: center; gap: var(--sf-space-1); padding: var(--sf-space-1); position: absolute; visibility: hidden; inline-size: ' + bar.parentElement.clientWidth + 'px');
+    const brand = make('display: flex; align-items: center; min-inline-size: 0; flex: 0 1 auto');
+    const name = bar.querySelector('[slot="brand"]').cloneNode(true);
+    name.style.minInlineSize = '0';
+    for (const link of name.querySelectorAll('a')) { link.style.cssText = 'display: block; overflow: hidden; white-space: nowrap'; }
+    for (const picture of name.querySelectorAll('img, svg')) { picture.style.cssText = 'display: block; flex: none; block-size: var(--sf-ui-1\\/2--control-height); inline-size: auto'; }
+    brand.append(name);
+    const tools = make('display: flex; gap: var(--sf-space-1\\/3); margin-inline-start: auto');
+    for (const tool of bar.querySelectorAll('[slot="tools"] :is(sf-button, sf-button-icon, sf-language)')) {
+        const words = tool.matches('sf-button:not([shrink])') ? tool.getAttribute('text') : '';
+        tools.append(make(words ? 'white-space: nowrap; padding-inline: calc(3 * var(--sf-ui-1--text-space-x))' : 'inline-size: ' + size, words));
+    }
+    row.append(make('inline-size: ' + size), brand, tools);
+    bar.after(row);
+    const height = Math.ceil(row.getBoundingClientRect().height) + 1;
+    row.remove();
+    bar.style.setProperty('--sf-site-header-block-size', 'max(' + height + 'px, calc(' + size + ' + 2 * var(--sf-space-1) + var(--sf-px)))');
+    const until = performance.now() + 15000;
+    const wait = () => {
+        const drawn = bar.querySelector('.sf-site-header-row');
+        const ready = drawn && getComputedStyle(drawn).display === 'flex' && [...bar.querySelectorAll('[slot="tools"] :is(sf-button, sf-button-icon)')].every((tool) => tool.childElementCount > 0);
+        if (ready || performance.now() > until) { bar.style.removeProperty('--sf-site-header-block-size'); } else { requestAnimationFrame(wait); }
+    };
+    wait();
+})();
+</script>
 @include('larena-layout::site.documentation.settings')

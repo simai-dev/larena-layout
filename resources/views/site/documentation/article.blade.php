@@ -46,7 +46,8 @@
                 @if ($docs['crumbs'] !== [])
                 <sf-breadcrumbs aria-label="{{ __('larena-layout::site.documentation.crumbs') }}">@foreach ($docs['crumbs'] as $crumb)<sf-breadcrumbs-item href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</sf-breadcrumbs-item>@endforeach</sf-breadcrumbs>
                 @else<span></span>@endif
-                @if ($sheet)<div class="xl:hidden" data-larena-docs-side="sheet"><sf-contents layout="sheet" label="{{ __('larena-layout::site.documentation.contents') }}" items="{{ json_encode(array_map(static fn (array $section): array => ['id' => $section['id'], 'text' => $section['text'], 'level' => (int) ($section['level'] ?? 2)], $contents), JSON_UNESCAPED_UNICODE) }}"></sf-contents></div>@endif
+                {{-- The button's box before its code arrives (T-045): its row does not grow under the text. --}}
+                @if ($sheet)<div class="xl:hidden" style="min-block-size: var(--sf-ui-1\/2--control-height)" data-larena-docs-side="sheet"><sf-contents layout="sheet" label="{{ __('larena-layout::site.documentation.contents') }}" items="{{ json_encode(array_map(static fn (array $section): array => ['id' => $section['id'], 'text' => $section['text'], 'level' => (int) ($section['level'] ?? 2)], $contents), JSON_UNESCAPED_UNICODE) }}"></sf-contents></div>@endif
             </div>
             <div>{{ $main }}</div>
             @if (($drawn['after'] ?? '') !== ''){!! $drawn['after'] !!}@endif
