@@ -3,11 +3,14 @@
      `$docs` comes from the application (Root's SitePageShell, SitePageDocumentation): `header.brand` is the header area's
      text and pictures (the site's logo), `header.menus` its menus (sf-menu, a row of the bar), `languages` the languages
      the page is written in (sf-language, only when more than one), `reader` «Войти» or the reader's name and «Выйти».
-     Without a brand of the site the documentation's own title leads to its start. --}}
+     Without a brand of the site the documentation's own title leads to its start. `logo` is the site's logo from its settings
+     (`url`, `alt`, `home`): in place of the area's text or the title; a picture the area has of its own is stronger. With no menu the bar draws no navigation, and only its three columns (navigation-align="center") keep the
+     tools at the end. --}}
 @php($header = $docs['header'] ?? ['brand' => null, 'menus' => []])
 @php($languages = $docs['languages'] ?? [])
-<sf-header-site collapse="md" fit sticky label="{{ __('larena-layout::site.documentation.navigation') }}" menu-label="{{ __('larena-layout::site.documentation.navigation_open') }}" close-label="{{ __('larena-layout::site.documentation.navigation_close') }}" data-larena-docs-header>
-    <div slot="brand" class="flex items-cross-center gap-1">@if ($header['brand'] !== null){{ $header['brand'] }}@else<a href="{{ $docs['url'] }}"><strong>{{ $docs['title'] }}</strong></a>@endif</div>
+@php($logo = is_array($docs['logo'] ?? null) && ! str_contains((string) $header['brand'], '<img') ? $docs['logo'] : null)
+<sf-header-site collapse="md" fit sticky label="{{ __('larena-layout::site.documentation.navigation') }}" menu-label="{{ __('larena-layout::site.documentation.navigation_open') }}" close-label="{{ __('larena-layout::site.documentation.navigation_close') }}"@if ($header['menus'] === []) navigation-align="center"@endif data-larena-docs-header>
+    <div slot="brand" class="flex items-cross-center gap-1">@if ($logo !== null)<a href="{{ $logo['home'] }}"><img src="{{ $logo['url'] }}" alt="{{ $logo['alt'] !== '' ? $logo['alt'] : $docs['title'] }}" class="max-w-full object-contain"></a>@elseif ($header['brand'] !== null){{ $header['brand'] }}@else<a href="{{ $docs['url'] }}"><strong>{{ $docs['title'] }}</strong></a>@endif</div>
     @foreach ($header['menus'] as $menu)
     <sf-menu orientation="horizontal" appearance="navigation" overflow="more" collapse="none"@if (($menu['title'] ?? null) !== null) label="{{ $menu['title'] }}"@endif>@include('larena-layout::site.documentation.tree', ['items' => $menu['items'] ?? []])</sf-menu>
     @endforeach

@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Appearance',
-    'about' => 'The colour, font, scheme and corners of the site\'s public pages, the documentation included. Visitors see a change after «Publish».',
+    'about' => 'The colour, font, scheme and corners of the site\'s public pages, the documentation included. «Save» changes the site at once. While «Check before publication» is on, a change waits to be published.',
     'color' => 'Main colour',
     'color_hint' => 'SIMAI Framework builds the site\'s whole palette from it. Empty: the SIMAI Framework colour.',
     'palette' => 'Palette of the main colour',
