@@ -8,7 +8,7 @@
 @if (is_array($reader ?? null))
 <div class="flex items-cross-center gap-1" data-larena-docs-reader="{{ $reader['signed_in'] ? 'signed-in' : 'guest' }}">
     @if ($reader['signed_in'])
-        @if (($reader['name'] ?? null) !== null)<span class="block max-w-f2 truncate" title="{{ __('larena-layout::site.documentation.reader.signed_in_as', ['name' => $reader['name']]) }}"><span class="sr-only">{{ __('larena-layout::site.documentation.reader.signed_in_as', ['name' => '']) }}</span>{{ $reader['name'] }}</span>@endif
+        @if (($reader['name'] ?? null) !== null)<span class="block md:max-w-f2 truncate" title="{{ __('larena-layout::site.documentation.reader.signed_in_as', ['name' => $reader['name']]) }}"><span class="sr-only">{{ __('larena-layout::site.documentation.reader.signed_in_as', ['name' => '']) }}</span>{{ $reader['name'] }}</span>@endif
         @if (($reader['sign_out'] ?? null) !== null)
         <form method="post" action="{{ $reader['sign_out'] }}" data-larena-docs-sign-out>
             @if (($reader['token'] ?? null) !== null)<input type="hidden" name="_token" value="{{ $reader['token'] }}">@endif
