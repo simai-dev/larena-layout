@@ -3,7 +3,8 @@
      that documentation alone, one list; on the metadocumentation it searches every documentation the reader may read and
      offers them as scopes, each hit in the group of the one it is from. The window shows a few rows a group and leads to
      the full results page for more. Without script it is a plain form to that page. --}}
-<div data-larena-docs-search>
+{{-- A row: beside the button the window's own element took a line of text until its sheet came, and the page jumped. --}}
+<div class="flex" data-larena-docs-search>
     <sf-search for="larena-docs-search" shortcut="mod+k /" data-action="{{ $docs['search'] }}" data-locale="{{ $docs['locale'] }}" data-area="{{ $area ?? '' }}"></sf-search>
     <sf-button id="larena-docs-search" icon-start="search" text="{{ __('larena-layout::site.documentation.search_short') }}" aria-label="{{ __('larena-layout::site.documentation.search') }}" appearance="outline" scheme="on-surface" size="1" shrink="icon" shortcut="mod+k"></sf-button>
     <noscript>
